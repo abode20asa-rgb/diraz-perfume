@@ -1498,6 +1498,18 @@ function dzNotice(html,ms){
 function dzQueueOrder(order){
   try{ const box=tryParse(OUTBOX_KEY,[]); box.push({order:order}); localStorage.setItem(OUTBOX_KEY,JSON.stringify(box)); }catch(e){}
   try{ const orders=tryParse(ORDERS_KEY,[]); order.queued=true; orders.unshift(order); localStorage.setItem(ORDERS_KEY,JSON.stringify(orders)); }catch(e){}
+  // نسخة بالـ IndexedDB حتى الـ Service Worker يرسلها بالخلفية أول ما يرجع النت
+  try{
+    const r=indexedDB.open('diraz_outbox_db',1);
+    r.onupgradeneeded=function(){ r.result.createObjectStore('orders',{keyPath:'id'}); };
+    r.onsuccess=function(){
+      const tx=r.result.transaction('orders','readwrite');
+      tx.objectStore('orders').put({id:order.id,order:order,url:window.DIRAZ_SUPABASE_URL,key:window.DIRAZ_SUPABASE_KEY});
+      tx.oncomplete=function(){
+        if(navigator.serviceWorker&&navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function(reg){ if(reg.sync) reg.sync.register('diraz-outbox'); }).catch(function(){});
+      };
+    };
+  }catch(e){}
 }
 let dzFlushing=false;
 async function dzFlushOutbox(){
@@ -1521,6 +1533,7 @@ async function dzFlushOutbox(){
       }
       if(!ok) break; // لسا ما كو نت: نحاول مرة ثانية بعدين
       try{ localStorage.setItem(OUTBOX_KEY,JSON.stringify(tryParse(OUTBOX_KEY,[]).filter(x=>!(x&&x.order&&String(x.order.id)===String(order.id))))); }catch(e){}
+      try{ const q=indexedDB.open('diraz_outbox_db',1); q.onsuccess=function(){ try{ q.result.transaction('orders','readwrite').objectStore('orders').delete(order.id); }catch(e){} }; }catch(e){}
       try{ const a=tryParse(ORDERS_KEY,[]); a.forEach(o=>{ if(o&&String(o.id)===String(order.id)){ delete o.queued; o.sentAt=order.sentAt; } }); localStorage.setItem(ORDERS_KEY,JSON.stringify(a)); }catch(e){}
       if(window.DirazPush) DirazPush.ordered();
       dzNotice('✅ وصل طلبك (كود <b>'+order.code+'</b>)<br>أرسلته الساعة <b>'+dzTime(order.offlineAt||order.date)+'</b> بدون إنترنت، ووصل هسه الساعة <b>'+dzTime(order.sentAt)+'</b>.',0);

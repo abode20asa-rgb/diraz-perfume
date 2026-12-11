@@ -22,7 +22,7 @@
     if (el) return;
     el = document.createElement('div');
     el.id = BAR_ID;
-    el.textContent = 'أنت بدون إنترنت، تظهر النسخة المحفوظة. الطلب والدعم والمساعد يحتاجون اتصال.';
+    el.textContent = 'أنت بدون إنترنت، تظهر النسخة المحفوظة. تقدر تطلب عادي، والطلب يوصل تلقائياً أول ما يرجع النت. الدعم والمساعد يحتاجون اتصال.';
     el.style.cssText =
       'position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#222;color:#fff;' +
       'font:14px sans-serif;text-align:center;padding:8px 12px;direction:rtl;pointer-events:none;';

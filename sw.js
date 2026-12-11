@@ -1,6 +1,6 @@
 // Diraz service worker — الإشعارات (Push) + العمل بدون إنترنت
 // ارفعه في الجذر بجانب index.html. غيّر VERSION كل ما ترفع تحديث كبير.
-var VERSION = 'diraz-v2';
+var VERSION = 'diraz-v3';
 
 var SHELL = [
   '/', '/index.html', '/perfumes.html',
@@ -105,6 +105,54 @@ self.addEventListener('fetch', function(e){
   if (CDN_HOSTS.indexOf(url.hostname) !== -1) { e.respondWith(cacheFirst(req)); return; }
   if (req.destination === 'image') { e.respondWith(staleWhileRevalidate(req)); return; }
   // باقي الطلبات (Supabase وغيرها) تروح للنت مباشرة
+});
+
+/* ---------- إرسال الطلبات المحفوظة بدون نت (حتى والموقع مسكّر) ---------- */
+
+function outboxDB(){
+  return new Promise(function(resolve, reject){
+    var r = indexedDB.open('diraz_outbox_db', 1);
+    r.onupgradeneeded = function(){ r.result.createObjectStore('orders', { keyPath: 'id' }); };
+    r.onsuccess = function(){ resolve(r.result); };
+    r.onerror = function(){ reject(r.error); };
+  });
+}
+function outboxAll(db){
+  return new Promise(function(resolve, reject){
+    var q = db.transaction('orders', 'readonly').objectStore('orders').getAll();
+    q.onsuccess = function(){ resolve(q.result || []); };
+    q.onerror = function(){ reject(q.error); };
+  });
+}
+function outboxDelete(db, id){
+  return new Promise(function(resolve){
+    var tx = db.transaction('orders', 'readwrite');
+    tx.objectStore('orders').delete(id);
+    tx.oncomplete = tx.onerror = function(){ resolve(); };
+  });
+}
+function flushOutbox(){
+  return outboxDB().then(function(db){
+    return outboxAll(db).then(function(items){
+      var chain = Promise.resolve();
+      items.forEach(function(it){
+        chain = chain.then(function(){
+          return fetch(it.url + '/rest/v1/orders', {
+            method: 'POST',
+            headers: { apikey: it.key, Authorization: 'Bearer ' + it.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+            body: JSON.stringify([{ id: String(it.id), data: it.order }])
+          }).then(function(res){
+            if (res.ok || res.status === 409) return outboxDelete(db, it.id);
+            throw new Error('retry');
+          });
+        });
+      });
+      return chain;
+    });
+  });
+}
+self.addEventListener('sync', function(e){
+  if (e.tag === 'diraz-outbox') e.waitUntil(flushOutbox());
 });
 
 /* ---------- الإشعارات (نفس كودك القديم بدون تغيير) ---------- */
