@@ -1415,6 +1415,10 @@ async function sendOrder(deliveryFee=0, deliveryCustomer=tryParse(CUSTOMER_KEY,{
   const total=subtotal+deliveryFee;
   const cur=cart[0].currency;
 
+  if(appliedCoupon && navigator.onLine===false){
+    showToast('📡 الكوبون يحتاج إنترنت، شيله أو انتظر رجوع النت');
+    return;
+  }
   // حفظ الطلب
   if(appliedCoupon){
     const customerKey=cust.phone ? cust.phone.replace(/\D/g,'') : 'device';
@@ -1447,8 +1451,20 @@ async function sendOrder(deliveryFee=0, deliveryCustomer=tryParse(CUSTOMER_KEY,{
   }
   if(!saved){
     console.error('order save failed',saveErr);
-    showToast('❌ ما وصل طلبك، تأكد من الإنترنت وجرّب مرة ثانية');
-    return; // السلة تبقى كما هي
+    const netErr = navigator.onLine===false || /failed to fetch|network|load failed|timeout|no cloud/i.test(String((saveErr&&saveErr.message)||saveErr));
+    if(!netErr){
+      showToast('❌ ما وصل طلبك، تأكد من الإنترنت وجرّب مرة ثانية');
+      return; // السلة تبقى كما هي
+    }
+    // الإنترنت مقطوع: نحفظ الطلب بالجهاز ويوصل تلقائياً أول ما يرجع النت
+    order.offline=true; order.offlineAt=new Date().toISOString();
+    dzQueueOrder(order);
+    cart=[]; saveCart();
+    appliedCoupon=null; discountAmount=0;
+    try{ document.getElementById('couponInput').value=''; document.getElementById('couponMsg').textContent=''; var nf2=document.getElementById('orderNotes'); nf2.value=''; nf2.style.height=''; }catch(e){}
+    closeCart(); updateCartUI(); renderCards();
+    dzNotice('📡 تعذّر إرسال الطلب الآن (الإنترنت مقطوع أو ضعيف). انحفظ طلبك (كود <b>'+order.code+'</b>) وراح يوصل تلقائياً أول ما يرجع النت.<br><small>خلّي الموقع مفتوح، أو افتحه لاحقاً وانت متصل.</small>',0);
+    return;
   }
   window.__dzRedeemed=null;
   try{const orders=tryParse(ORDERS_KEY,[]); orders.unshift(order); localStorage.setItem(ORDERS_KEY,JSON.stringify(orders));}catch(e){}
@@ -1463,6 +1479,57 @@ async function sendOrder(deliveryFee=0, deliveryCustomer=tryParse(CUSTOMER_KEY,{
   // شاشة النجاح (الصح الأخضر) بدون تحويل لأي صفحة
   showOrderSuccess(null,order.code);
 }
+
+// ── طلبات بدون إنترنت: تنحفظ بالجهاز وتوصل تلقائياً أول ما يرجع النت ──
+const OUTBOX_KEY='diraz_outbox';
+function dzTime(iso){ try{ return new Date(iso).toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+function dzNotice(html,ms){
+  let el=document.getElementById('dzNotice');
+  if(!el){
+    el=document.createElement('div'); el.id='dzNotice'; el.setAttribute('role','status');
+    el.style.cssText='position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:9998;width:min(92vw,420px);background:#fff;color:#c45a7a;border-radius:20px;padding:14px 16px;box-shadow:0 10px 40px rgba(196,90,122,.35);font-family:Cairo,sans-serif;direction:rtl;display:flex;align-items:flex-start;gap:10px';
+    document.body.appendChild(el);
+  }
+  el.innerHTML='<div style="flex:1;font-weight:700;font-size:.88rem;line-height:1.7">'+html+'</div><button type="button" aria-label="إغلاق" style="background:none;border:0;color:#999;font-size:1.1rem;cursor:pointer">✕</button>';
+  el.querySelector('button').onclick=function(){ el.remove(); };
+  clearTimeout(el._t);
+  if(ms) el._t=setTimeout(function(){ el.remove(); },ms);
+}
+function dzQueueOrder(order){
+  try{ const box=tryParse(OUTBOX_KEY,[]); box.push({order:order}); localStorage.setItem(OUTBOX_KEY,JSON.stringify(box)); }catch(e){}
+  try{ const orders=tryParse(ORDERS_KEY,[]); order.queued=true; orders.unshift(order); localStorage.setItem(ORDERS_KEY,JSON.stringify(orders)); }catch(e){}
+}
+let dzFlushing=false;
+async function dzFlushOutbox(){
+  if(dzFlushing || navigator.onLine===false || !window.DirazCloud) return;
+  const box=tryParse(OUTBOX_KEY,[]).filter(x=>x&&x.order&&x.order.id);
+  if(!box.length) return;
+  dzFlushing=true;
+  try{
+    for(const item of box){
+      const order=item.order;
+      order.sentAt=new Date().toISOString();
+      let ok=false;
+      try{
+        await Promise.race([
+          DirazCloud.insertMin('orders',[{id:String(order.id),data:order}]),
+          new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),12000))
+        ]);
+        ok=true;
+      }catch(e){
+        if(/duplicate|23505|409/i.test(String((e&&e.message)||e))) ok=true; // وصل من قبل
+      }
+      if(!ok) break; // لسا ما كو نت: نحاول مرة ثانية بعدين
+      try{ localStorage.setItem(OUTBOX_KEY,JSON.stringify(tryParse(OUTBOX_KEY,[]).filter(x=>!(x&&x.order&&String(x.order.id)===String(order.id))))); }catch(e){}
+      try{ const a=tryParse(ORDERS_KEY,[]); a.forEach(o=>{ if(o&&String(o.id)===String(order.id)){ delete o.queued; o.sentAt=order.sentAt; } }); localStorage.setItem(ORDERS_KEY,JSON.stringify(a)); }catch(e){}
+      if(window.DirazPush) DirazPush.ordered();
+      dzNotice('✅ وصل طلبك (كود <b>'+order.code+'</b>)<br>أرسلته الساعة <b>'+dzTime(order.offlineAt||order.date)+'</b> بدون إنترنت، ووصل هسه الساعة <b>'+dzTime(order.sentAt)+'</b>.',0);
+    }
+  }finally{ dzFlushing=false; }
+}
+window.addEventListener('online',function(){ setTimeout(dzFlushOutbox,1500); });
+setInterval(dzFlushOutbox,30000);
+setTimeout(dzFlushOutbox,3000);
 
 // ── Toast ──
 let dzWelcomeTimer=null;
@@ -2195,6 +2262,7 @@ function dzAdHtml(a){
     }).join('<br>');
     return '<div class="dzo-card"><div class="dzo-top"><span class="dzo-id">طلب #'+esc(String(o.id).slice(-6))+'</span><span class="dzo-date">'+esc(d)+'</span></div>'+
       (o.code?'<div class="dzo-code">🔖 كود طلبك: <b>'+esc(o.code)+'</b><small>إذا تأخر طلبك أو صار أي خطأ، أعطِ هذا الكود للدعم</small></div>':'')+
+      (o.queued?'<div class="dzo-code">⏳ ما وصل بعد، ينرسل تلقائياً أول ما يرجع الإنترنت</div>':'')+
       '<div class="dzo-items">'+(items||'—')+'</div>'+
       '<div class="dzo-total">💰 '+esc(Number(o.total||0).toLocaleString('en-US'))+' '+esc(o.currency||'دينار')+'</div>'+
       '<span class="dzo-chip" style="background:'+s.c+'">'+s.n+' · '+esc(s.t)+'</span>'+

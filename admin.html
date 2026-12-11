@@ -1110,6 +1110,7 @@ function couponLine(order){
 }
 var STL = {pending:'⏳ 1 · في انتظار القبول', received:'📦 2 · جاري تجهيز الطلب', delivered:'✅ 3 · تم التوصيل'};
 function ordSt(o){ return o && o.status==='delivered' ? 'delivered' : (o && o.status==='received' ? 'received' : 'pending'); }
+function offTime(x){ try{ return new Date(x).toLocaleString('ar',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'}); }catch(e){ return ''; } }
 function renderOrders(){
   var orders   = tryParse(ORDERS_KEY, []);
   var list     = document.getElementById('ordersList');
@@ -1136,6 +1137,7 @@ function renderOrders(){
         '<div style="text-align:left"><div class="order-date">🕐 '+d+'</div>' +
         '<span class="status-badge status-'+st+'">'+STL[st]+'</span></div>' +
       '</div>' +
+      (order.offline?'<div style="margin:8px 0;padding:8px 12px;border-radius:10px;background:rgba(255,160,0,.45);color:white;font-weight:800;font-size:.85rem;line-height:1.7">📡 طلب بدون إنترنت: أرسله الزبون الساعة '+esc(offTime(order.offlineAt||order.date))+(order.sentAt?'، ووصل الساعة '+esc(offTime(order.sentAt)):'')+'</div>':'') +
       '<div class="order-items-list">'+(items||'—')+'</div>' +
       couponLine(order) +
       (order.notes?'<div style="margin:8px 0;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.28);font-size:.85rem;line-height:1.7">📝 <b>ملاحظات الزبون:</b> '+esc(order.notes)+'</div>':'') +
@@ -1165,6 +1167,7 @@ function resendWA(i){
   var msg   = '🌸 *طلب — ديراز للعطور*\n━━━━━━━━━━━━━━━━━━━━\n👤 *الاسم:* '+(order.customer&&order.customer.name||'—')+'\n📱 *الهاتف:* '+(order.customer&&order.customer.phone||'—')+'\n━━━━━━━━━━━━━━━━━━━━\n🛒 *العطور:*\n';
   (order.items||[]).forEach(function(item,n){ msg+=(n+1)+'. '+item.name+' × '+item.qty+' ← '+(item.price*item.qty).toLocaleString('en-US')+' '+item.currency+'\n'; });
   if(order.notes) msg+='📝 *ملاحظات:* '+order.notes+'\n';
+  if(order.offline) msg+='📡 *طلب بدون إنترنت:* أرسله الزبون '+offTime(order.offlineAt||order.date)+(order.sentAt?' ووصل '+offTime(order.sentAt):'')+'\n';
   msg+='━━━━━━━━━━━━━━━━━━━━\n🏷️ *كود الخصم:* '+(order.coupon&&order.coupon.code?order.coupon.code:'بدون كود خصم')+'\n💰 *الإجمالي:* '+((order.total||0).toLocaleString('en-US'))+' '+(order.currency||'دينار')+'\n📅 '+now;
   window.open('https://wa.me/'+WA_NUM+'?text='+encodeURIComponent(msg),'_blank');
 }
