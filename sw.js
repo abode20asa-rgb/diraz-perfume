@@ -107,52 +107,80 @@ self.addEventListener('fetch', function(e){
   // باقي الطلبات (Supabase وغيرها) تروح للنت مباشرة
 });
 
-/* ---------- إرسال الطلبات المحفوظة بدون نت (حتى والموقع مسكّر) ---------- */
 
-function outboxDB(){
-  return new Promise(function(resolve, reject){
+/* ---------- إرسال الطلبات المؤجلة بالخلفية (Background Sync) ----------
+   الصفحة تحفظ الطلب بـ IndexedDB وتسجّل tag اسمه diraz-outbox،
+   وأول ما يرجع النت يصحى هذا الكود ويرسله حتى لو الموقع مسكّر. */
+var SB_URL = 'https://knqtuvcvqsupltbivkfb.supabase.co';
+var SB_KEY = 'sb_publishable_z6JJkrQMzlmQV-iRwgCt1g__zvXXZk6';
+
+function obOpen(){
+  return new Promise(function(res, rej){
     var r = indexedDB.open('diraz_outbox_db', 1);
     r.onupgradeneeded = function(){ r.result.createObjectStore('orders', { keyPath: 'id' }); };
-    r.onsuccess = function(){ resolve(r.result); };
-    r.onerror = function(){ reject(r.error); };
+    r.onsuccess = function(){ res(r.result); };
+    r.onerror = function(){ rej(r.error); };
   });
 }
-function outboxAll(db){
-  return new Promise(function(resolve, reject){
+function obAll(db){
+  return new Promise(function(res, rej){
     var q = db.transaction('orders', 'readonly').objectStore('orders').getAll();
-    q.onsuccess = function(){ resolve(q.result || []); };
-    q.onerror = function(){ reject(q.error); };
+    q.onsuccess = function(){ res(q.result || []); };
+    q.onerror = function(){ rej(q.error); };
   });
 }
-function outboxDelete(db, id){
-  return new Promise(function(resolve){
+function obPut(db, rec){
+  return new Promise(function(res, rej){
     var tx = db.transaction('orders', 'readwrite');
-    tx.objectStore('orders').delete(id);
-    tx.oncomplete = tx.onerror = function(){ resolve(); };
+    tx.objectStore('orders').put(rec);
+    tx.oncomplete = function(){ res(); };
+    tx.onerror = function(){ rej(tx.error); };
   });
 }
-function flushOutbox(){
-  return outboxDB().then(function(db){
-    return outboxAll(db).then(function(items){
-      var chain = Promise.resolve();
-      items.forEach(function(it){
-        chain = chain.then(function(){
-          return fetch(it.url + '/rest/v1/orders', {
-            method: 'POST',
-            headers: { apikey: it.key, Authorization: 'Bearer ' + it.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-            body: JSON.stringify([{ id: String(it.id), data: it.order }])
-          }).then(function(res){
-            if (res.ok || res.status === 409) return outboxDelete(db, it.id);
-            throw new Error('retry');
-          });
-        });
+
+function hm(iso){
+  try { return new Date(iso).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }); } catch(e) { return ''; }
+}
+
+async function flushOutboxSW(){
+  var db = await obOpen();
+  var recs = await obAll(db);
+  var failed = false;
+  for (var i = 0; i < recs.length; i++){
+    var rec = recs[i];
+    if (!rec || rec.status !== 'pending' || !rec.order) continue;
+    var order = rec.order;
+    order.sentAt = new Date().toISOString();
+    var res;
+    try {
+      res = await fetch(SB_URL + '/rest/v1/orders', {
+        method: 'POST',
+        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify([{ id: String(order.id), data: order }])
       });
-      return chain;
-    });
-  });
+    } catch (e) { failed = true; break; }              // لسا ماكو نت
+    if (res.ok || res.status === 409) {                // وصل (أو كان واصل من قبل)
+      rec.status = 'sent'; rec.order = order; rec.sentAt = order.sentAt;
+      await obPut(db, rec);
+      if (self.Notification && Notification.permission === 'granted') {
+        try {
+          await self.registration.showNotification('ديراز للعطور 🌸', {
+            body: '✅ وصل طلبك (كود ' + (order.code || '') + ') الذي أرسلته الساعة ' + hm(order.offlineAt || order.date) + ' بدون إنترنت، ووصل الساعة ' + hm(order.sentAt),
+            icon: '/apple-touch-icon.png', badge: '/favicon.png', dir: 'rtl', lang: 'ar',
+            tag: 'diraz-order', data: { url: '/perfumes.html' }
+          });
+        } catch (e) {}
+      }
+    } else { failed = true; }                          // خطأ من السيرفر: المتصفح يعيد المحاولة
+  }
+  if (failed) throw new Error('outbox retry');
 }
+
 self.addEventListener('sync', function(e){
-  if (e.tag === 'diraz-outbox') e.waitUntil(flushOutbox());
+  if (e.tag !== 'diraz-outbox') return;
+  e.waitUntil(self.navigator && navigator.locks && navigator.locks.request
+    ? navigator.locks.request('diraz-outbox', flushOutboxSW)
+    : flushOutboxSW());
 });
 
 /* ---------- الإشعارات (نفس كودك القديم بدون تغيير) ---------- */

@@ -1495,24 +1495,62 @@ function dzNotice(html,ms){
   clearTimeout(el._t);
   if(ms) el._t=setTimeout(function(){ el.remove(); },ms);
 }
+// نسخة بـ IndexedDB حتى يكدر الـ Service Worker يرسل الطلب بالخلفية (نفس اسم القاعدة بـ sw.js)
+function dzIdb(){
+  return new Promise(function(res,rej){
+    if(!window.indexedDB) return rej(new Error('no idb'));
+    var r=indexedDB.open('diraz_outbox_db',1);
+    r.onupgradeneeded=function(){ r.result.createObjectStore('orders',{keyPath:'id'}); };
+    r.onsuccess=function(){ res(r.result); };
+    r.onerror=function(){ rej(r.error); };
+  });
+}
+function dzIdbRun(mode,fn){
+  return dzIdb().then(function(db){
+    return new Promise(function(res,rej){
+      var tx=db.transaction('orders',mode), out=fn(tx.objectStore('orders'));
+      tx.oncomplete=function(){ res(out&&out.result); };
+      tx.onerror=function(){ rej(tx.error); };
+    });
+  });
+}
 function dzQueueOrder(order){
   try{ const box=tryParse(OUTBOX_KEY,[]); box.push({order:order}); localStorage.setItem(OUTBOX_KEY,JSON.stringify(box)); }catch(e){}
-  try{ const orders=tryParse(ORDERS_KEY,[]); order.queued=true; orders.unshift(order); localStorage.setItem(ORDERS_KEY,JSON.stringify(orders)); }catch(e){}
-  // نسخة بالـ IndexedDB حتى الـ Service Worker يرسلها بالخلفية أول ما يرجع النت
   try{
-    const r=indexedDB.open('diraz_outbox_db',1);
-    r.onupgradeneeded=function(){ r.result.createObjectStore('orders',{keyPath:'id'}); };
-    r.onsuccess=function(){
-      const tx=r.result.transaction('orders','readwrite');
-      tx.objectStore('orders').put({id:order.id,order:order,url:window.DIRAZ_SUPABASE_URL,key:window.DIRAZ_SUPABASE_KEY});
-      tx.oncomplete=function(){
-        if(navigator.serviceWorker&&navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function(reg){ if(reg.sync) reg.sync.register('diraz-outbox'); }).catch(function(){});
-      };
-    };
+    const copy=JSON.parse(JSON.stringify(order));
+    dzIdbRun('readwrite',function(st){ return st.put({id:String(copy.id),order:copy,status:'pending'}); })
+      .then(function(){ return navigator.serviceWorker&&navigator.serviceWorker.ready; })
+      .then(function(reg){ if(reg&&reg.sync) return reg.sync.register('diraz-outbox'); })
+      .catch(function(){});
   }catch(e){}
+  try{ const orders=tryParse(ORDERS_KEY,[]); order.queued=true; orders.unshift(order); localStorage.setItem(ORDERS_KEY,JSON.stringify(orders)); }catch(e){}
+}
+// الطلب وصل: نشيله من الطابور ونعرض الرسالة
+function dzMarkSent(order,sentAt){
+  order.sentAt=sentAt||order.sentAt||new Date().toISOString();
+  try{ localStorage.setItem(OUTBOX_KEY,JSON.stringify(tryParse(OUTBOX_KEY,[]).filter(x=>!(x&&x.order&&String(x.order.id)===String(order.id))))); }catch(e){}
+  try{ const a=tryParse(ORDERS_KEY,[]); a.forEach(o=>{ if(o&&String(o.id)===String(order.id)){ delete o.queued; o.sentAt=order.sentAt; } }); localStorage.setItem(ORDERS_KEY,JSON.stringify(a)); }catch(e){}
+  if(window.DirazPush) DirazPush.ordered();
+  dzNotice('✅ وصل طلبك (كود <b>'+order.code+'</b>)<br>أرسلته الساعة <b>'+dzTime(order.offlineAt||order.date)+'</b> بدون إنترنت، ووصل هسه الساعة <b>'+dzTime(order.sentAt)+'</b>.',0);
+}
+// طلبات أرسلها الـ Service Worker بالخلفية والموقع مسكّر
+async function dzReconcile(){
+  let recs=[];
+  try{ recs=await dzIdbRun('readonly',function(st){ return st.getAll(); }); }catch(e){ return; }
+  for(const r of (recs||[])){
+    if(!r||r.status!=='sent'||!r.order) continue;
+    dzMarkSent(r.order,r.sentAt);
+    try{ await dzIdbRun('readwrite',function(st){ return st.delete(r.id); }); }catch(e){}
+  }
 }
 let dzFlushing=false;
-async function dzFlushOutbox(){
+function dzFlushOutbox(){
+  // قفل حتى ما يرسل الموقع والـ Service Worker نفس الطلب بنفس الوقت
+  if(navigator.locks&&navigator.locks.request) return navigator.locks.request('diraz-outbox',dzFlushInner);
+  return dzFlushInner();
+}
+async function dzFlushInner(){
+  await dzReconcile();
   if(dzFlushing || navigator.onLine===false || !window.DirazCloud) return;
   const box=tryParse(OUTBOX_KEY,[]).filter(x=>x&&x.order&&x.order.id);
   if(!box.length) return;
@@ -1532,11 +1570,8 @@ async function dzFlushOutbox(){
         if(/duplicate|23505|409/i.test(String((e&&e.message)||e))) ok=true; // وصل من قبل
       }
       if(!ok) break; // لسا ما كو نت: نحاول مرة ثانية بعدين
-      try{ localStorage.setItem(OUTBOX_KEY,JSON.stringify(tryParse(OUTBOX_KEY,[]).filter(x=>!(x&&x.order&&String(x.order.id)===String(order.id))))); }catch(e){}
-      try{ const q=indexedDB.open('diraz_outbox_db',1); q.onsuccess=function(){ try{ q.result.transaction('orders','readwrite').objectStore('orders').delete(order.id); }catch(e){} }; }catch(e){}
-      try{ const a=tryParse(ORDERS_KEY,[]); a.forEach(o=>{ if(o&&String(o.id)===String(order.id)){ delete o.queued; o.sentAt=order.sentAt; } }); localStorage.setItem(ORDERS_KEY,JSON.stringify(a)); }catch(e){}
-      if(window.DirazPush) DirazPush.ordered();
-      dzNotice('✅ وصل طلبك (كود <b>'+order.code+'</b>)<br>أرسلته الساعة <b>'+dzTime(order.offlineAt||order.date)+'</b> بدون إنترنت، ووصل هسه الساعة <b>'+dzTime(order.sentAt)+'</b>.',0);
+      try{ await dzIdbRun('readwrite',function(st){ return st.delete(String(order.id)); }); }catch(e){}
+      dzMarkSent(order,order.sentAt);
     }
   }finally{ dzFlushing=false; }
 }
