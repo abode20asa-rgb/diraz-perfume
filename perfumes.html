@@ -395,8 +395,8 @@ footer{flex:0 0 auto;margin-top:auto;width:100%;background:rgba(0,0,0,0.1);paddi
 .sec-soon{display:none;background:rgba(255,255,255,.9);color:#333;font-weight:800;font-size:.75rem;padding:3px 12px;border-radius:50px}
 .sec-tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 auto 22px}
 .sec-tabs button{font-family:'Cairo',sans-serif;font-weight:800;font-size:.88rem;padding:8px 22px;border-radius:10px;border:0;color:#fff;cursor:pointer;opacity:.6}
-.sec-tabs #tabMen{background:#1a2456}
-.sec-tabs #tabWomen{background:#e07898}
+.sec-tabs #tabTesters{background:#1a2456}
+.sec-tabs #tabPerfumes{background:#e07898}
 .sec-tabs button.active{opacity:1;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .sec-tabs .sec-back{background:rgba(255,255,255,.3);opacity:1}
 .perfume-search{position:relative;display:flex;align-items:center;gap:10px;width:min(100%,680px);box-sizing:border-box;margin:0 auto 22px;background:rgba(255,255,255,.92);border-radius:14px;padding:0 16px;height:50px;box-shadow:0 4px 16px rgba(0,0,0,.12);transition:box-shadow .2s}
@@ -750,17 +750,17 @@ body.sec-men .card-name-ar,body.sec-men .card-desc{text-shadow:0 1px 5px rgba(26
     <p>اكتشف مجموعتنا المميزة من العطور الفاخرة</p>
   </div>
   <div class="section-picker" id="sectionPicker">
-    <button type="button" class="sec-card men" id="secBtnMen" onclick="openSection('men')">
-      <span class="sec-text"><span class="sec-name">رجالي</span><span class="sec-sub">عطور الرجال</span></span><span class="sec-soon">قريباً</span>
+    <button type="button" class="sec-card women" id="secBtnPerfumes" onclick="openSection('perfumes')">
+      <span class="sec-text"><span class="sec-name">العطور</span><span class="sec-sub">كل عطورنا</span></span><span class="sec-soon">قريباً</span>
     </button>
-    <button type="button" class="sec-card women" id="secBtnWomen" onclick="openSection('women')">
-      <span class="sec-text"><span class="sec-name">نسائي</span><span class="sec-sub">عطور النساء</span></span><span class="sec-soon">قريباً</span>
+    <button type="button" class="sec-card men" id="secBtnTesters" onclick="openSection('testers')">
+      <span class="sec-text"><span class="sec-name">التيسترات</span><span class="sec-sub">نفس العطور بسعر 3,000</span></span><span class="sec-soon">قريباً</span>
     </button>
   </div>
   <div id="sectionView" style="display:none">
     <div class="sec-tabs">
-      <button type="button" id="tabMen" onclick="openSection('men')">رجالي</button>
-      <button type="button" id="tabWomen" onclick="openSection('women')">نسائي</button>
+      <button type="button" id="tabPerfumes" onclick="openSection('perfumes')">العطور</button>
+      <button type="button" id="tabTesters" onclick="openSection('testers')">التيسترات</button>
       <button type="button" class="sec-back" onclick="backToSections()">الأقسام</button>
     </div>
     <div class="perfume-search" id="perfumeSearch">
@@ -1090,6 +1090,7 @@ function findItem(idx,size){ return cart.find(i=>i.idx===idx && cartSize(i)===si
 // أسعار موحدة لكل العطور حسب الحجم (غيّر الأرقام هنا إذا تغيّرت الأسعار)
 const SIZE_PRICES={'50ml':20000,'30ml':15000};
 function sizePrices(p,size){
+  if(size===TESTER) return {price:TESTER_PRICE, oldPrice:''};
   return {price:SIZE_PRICES[size]||SIZE_PRICES['50ml'], oldPrice:''};
 }
 function selectSize(idx,size){
@@ -1102,7 +1103,7 @@ function selectSize(idx,size){
 function addToCart(idx){
   const p=loadPerfumes()[idx]; if(!p) return;
   if(p.badge==='soldout'){showToast('❌ هذا العطر نافذ وغير متوفر حاليًا');return;}
-  const size=selectedSizes[idx];
+  const size=curSection==='testers'?TESTER:selectedSizes[idx];
   if(size && findItem(idx,size)) return;
   if(!size){
     const pk=document.getElementById('sizePicker_'+idx);
@@ -1112,18 +1113,18 @@ function addToCart(idx){
   }
   const qtyEl=document.getElementById('cardQty_'+idx);
   const qty=Math.max(parseInt(qtyEl?.textContent||'1',10)||1,1);
-  cart.push({idx,name:p.name,price:parseInt(String(sizePrices(p,size).price||'0').replace(/[^0-9]/g,''))||0,currency:p.currency||'دينار',qty,size});
-  delete pendingQty[idx];
+  cart.push({idx,name:p.name,price:parseInt(String(sizePrices(p,size).price||'0').replace(/[^0-9]/g,''))||0,currency:size===TESTER?'دينار':(p.currency||'دينار'),qty,size});
+  delete pendingQty[size===TESTER?'t'+idx:idx];
   saveCart(); updateCartUI(); renderCards();
   showToast(`🛍️ تمت إضافة ${qty} من ${p.name} (${size})`);
 }
 function adjustCardQty(idx,d){
-  const size=selectedSizes[idx];
+  const isT=curSection==='testers', size=isT?TESTER:selectedSizes[idx];
   const item=size?findItem(idx,size):null;
   if(item){ changeQty(idx,size,d); return; }
   const el=document.getElementById('cardQty_'+idx); if(!el) return;
   const v=Math.max(1,Math.min(99,(parseInt(el.textContent,10)||1)+d));
-  el.textContent=v; pendingQty[idx]=v;
+  el.textContent=v; pendingQty[isT?'t'+idx:idx]=v;
 }
 function changeQty(idx,size,d){
   const item=findItem(idx,size); 
@@ -1202,6 +1203,7 @@ function updateCartUI(){
   
   const pk=xmasPack();
   if(pk&&appliedCoupon){ appliedCoupon=null; showCouponMsg('🎁 انطبق سعر البكج، وما يتجمع ويا كود','info'); }
+  if(appliedCoupon&&hasTesters()){ appliedCoupon=null; showCouponMsg('ℹ️ كود الخصم ما يشتغل إذا بالسلة تيسترات','info'); }
   if(!appliedCoupon) discountAmount=0;
   // إعادة حساب الخصم عند كل تحديث
   if(appliedCoupon){
@@ -1223,7 +1225,7 @@ function updateCartUI(){
     }
   }
   
-  if(pk) discountAmount=rawTotal-pk.price;
+  if(pk) discountAmount=rawTotal-testerSum()-pk.price;
   const total=Math.max(rawTotal-discountAmount,0);
   const count=cart.reduce((s,i)=>s+i.qty,0);
   const cur=cart.length?cart[0].currency:'دينار';
@@ -1269,10 +1271,12 @@ function updateCartUI(){
 // ── بكجات الكرسمس (تنتهي نهاية 6 كانون الثاني) ──
 function xmasPack(){
   if(new Date()>=new Date('2027-01-07T00:00:00+03:00')) return null;
-  let a=0,b=0; cart.forEach(i=>{ if(cartSize(i)==='30ml') b+=i.qty; else a+=i.qty; });
+  let a=0,b=0; cart.forEach(i=>{ if(cartSize(i)===TESTER) return; if(cartSize(i)==='30ml') b+=i.qty; else a+=i.qty; });
   const m={'0,2':[30000,4,'بكج كرسمس الثنائي'],'0,3':[40000,3,'بكج كرسمس 3 عطور'],'1,2':[55000,5,'بكج كرسمس الفاخر']}[a+','+b];
   return m?{price:m[0],testers:m[1],name:m[2],note:'🎁 '+m[2]+': '+{'0,2':'2 عطر 30 مل','0,3':'3 عطور 30 مل','1,2':'1 عطر 50 مل + 2 عطر 30 مل'}[a+','+b]+' + '+m[1]+' تيسترات هدية'}:null;
 }
+function testerSum(){ return cart.reduce((s,i)=>s+(cartSize(i)===TESTER?i.price*i.qty:0),0); }
+function hasTesters(){ return cart.some(i=>cartSize(i)===TESTER); }
 function xmasLine(){
   const k=xmasPack();
   return k?`<div style="margin:8px 0;padding:10px;border-radius:12px;background:#a8173d;color:#fff;font-weight:700;text-align:center">${k.note}<br>سعر البكج: ${k.price.toLocaleString('en-US')} دينار</div>`:'';
@@ -1305,6 +1309,7 @@ function bundleErrorMsg(e){
 function showCouponMsg(msg,type){ const el=document.getElementById('couponMsg'); el.textContent=msg; el.className='coupon-msg '+type; }
 async function applyCoupon(){
   if(xmasPack()){showCouponMsg('🎁 سعر البكج منطبق، وما يتجمع ويا كود','info');return;}
+  if(hasTesters()){showCouponMsg('ℹ️ كود الخصم ما يشتغل إذا بالسلة تيسترات','info');return;}
   const code=(document.getElementById('couponInput').value||'').toUpperCase().replace(/\s+/g,' ').trim();
   if(!code){showCouponMsg('❗ أدخل الكود أولاً','error');return;}
   const itemCount=cart.reduce((total,item)=>total+item.qty,0);
@@ -1749,23 +1754,26 @@ function renderCards(){
   const perfumes=loadPerfumes();
   if(!perfumes.length){ grid.innerHTML='<p style="text-align:center;color:rgba(255,255,255,0.8);padding:40px;grid-column:1/-1">لا توجد عطور حتى الآن 🌸</p>'; return; }
   grid.innerHTML=perfumes.map((p,idx)=>{ if(!perfumeSections(p).includes(curSection)||!matchSearch(p)) return '';
-    const curSize=selectedSizes[idx]||cart.find(i=>i.idx===idx)?.size||'';
+    const isT=curSection==='testers';
+    const curSize=isT?TESTER:(selectedSizes[idx]||cart.find(i=>i.idx===idx&&i.size!==TESTER)?.size||'');
+    const img=isT?testerImage(p):p.image;
     const item=curSize?findItem(idx,curSize):null;
     const inCart=Boolean(item);
     const isSoldOut=p.badge==='soldout';
-    const qty=item?.qty||pendingQty[idx]||1;
+    const qty=item?.qty||pendingQty[isT?'t'+idx:idx]||1;
     const inCartSizes=['50ml','30ml'].filter(sz=>findItem(idx,sz));
     return `<div class="card">
-      ${p.image?`<div class="card-img-wrap"><img class="zoomable-perfume-image" src="${p.image}" alt="${p.name||''}" loading="lazy" onerror="this.parentElement.style.display='none'"></div>`:''}
+      ${img?`<div class="card-img-wrap"><img class="zoomable-perfume-image" src="${img}" alt="${p.name||''}" loading="lazy" onerror="this.parentElement.style.display='none'"></div>`:''}
       ${buildStatusBadge(p.badge)}
-      ${p.type?`<div class="badge">${p.type}</div>`:''}
+      ${p.type&&!/رجال|نسا/.test(p.type)?`<div class="badge">${p.type}</div>`:''}
       ${p.name?`<div class="card-name-ar">${p.name}</div>`:''}
       ${p.nameEn?`<div class="card-name-en">${p.nameEn}</div>`:''}
+      ${isT?'<div class="size-label">تيستر</div>':`
       <div class="size-label">اختر حجم العطر</div>
       <div class="size-picker" id="sizePicker_${idx}">
         ${['50ml','30ml'].map(sz=>`<button type="button" class="size-opt${curSize===sz?' active':''}${findItem(idx,sz)?' in-cart':''}" data-size="${sz}" onclick="selectSize(${idx},'${sz}')" ${isSoldOut?'disabled':''}>${sz}</button>`).join('')}
-      </div>
-      <div id="priceWrap_${idx}">${curSize?(()=>{const sp=sizePrices(p,curSize);return buildPriceBlock(sp.price,sp.oldPrice,p.currency);})():'<div class="card-price-wrap"><div class="price-header"><div class="card-price-label">السعر</div></div><div class="price-pick">اختر الحجم لمعرفة السعر</div></div>'}</div>
+      </div>`}
+      <div id="priceWrap_${idx}">${curSize?(()=>{const sp=sizePrices(p,curSize);return buildPriceBlock(sp.price,sp.oldPrice,isT?'دينار':p.currency);})():'<div class="card-price-wrap"><div class="price-header"><div class="card-price-label">السعر</div></div><div class="price-pick">اختر الحجم لمعرفة السعر</div></div>'}</div>
       ${p.description?`<div class="card-desc">${p.description}</div>`:''}
       <div class="card-qty">
         <button class="card-qty-btn" onclick="adjustCardQty(${idx},-1)" aria-label="إنقاص الكمية" ${isSoldOut?'disabled':''}>−</button>
@@ -1784,24 +1792,20 @@ function renderCards(){
 }
 
 // ── الأقسام (رجالي / نسائي) ──
-let sections = (function(){ try{ return Object.assign({men:true,women:true}, JSON.parse(localStorage.getItem('diraz_sections')||'{}')); }catch(e){ return {men:true,women:true}; } })();
+let sections = (function(){ try{ return normSections(JSON.parse(localStorage.getItem('diraz_sections')||'{}')); }catch(e){ return {perfumes:true,testers:true}; } })();
+function normSections(r){ r=r||{}; return { perfumes: r.perfumes!==undefined ? r.perfumes!==false : (r.men!==false||r.women!==false), testers: r.testers!==false }; }
 let curSection = null;
 function applySectionTheme(sec){
-  document.body.classList.toggle('sec-men',sec==='men');
+  document.body.classList.toggle('sec-men',sec==='testers');
   document.body.classList.toggle('sec-pick',!sec);
   try{ window.dispatchEvent(new CustomEvent('diraz-section',{detail:{section:sec}})); }catch(e){}
 }
-function perfumeSections(p){
-  const t=String((p&&p.type)||'').trim();
-  if(!t) return ['men','women'];
-  if(/جنس|unisex/i.test(t)) return ['men','women'];
-  const out=[];
-  if(/رجال|رجل|men|male/i.test(t)) out.push('men');
-  if(/نسا|women|female|girl/i.test(t)) out.push('women');
-  return out.length?out:['men','women'];
-}
+function perfumeSections(p){ return ['perfumes','testers']; }
+// ── التيسترات: نفس العطور، سعر ثابت ──
+const TESTER='تيستر', TESTER_PRICE=3000;
+function testerImage(p){ const all=loadPerfumes().find(x=>x&&x.testerAll); return p.testerImage || (all&&all.testerAll) || p.image || ''; }
 function applySectionsUI(){
-  [['men','secBtnMen'],['women','secBtnWomen']].forEach(function(x){
+  [['perfumes','secBtnPerfumes'],['testers','secBtnTesters']].forEach(function(x){
     var b=document.getElementById(x[1]); if(!b) return;
     var closed=sections[x[0]]===false;
     b.classList.toggle('closed',closed);
@@ -1818,8 +1822,8 @@ function showSection(sec){
   applySectionTheme(sec);
   document.getElementById('sectionPicker').style.display='none';
   document.getElementById('sectionView').style.display='block';
-  document.getElementById('tabMen').classList.toggle('active',sec==='men');
-  document.getElementById('tabWomen').classList.toggle('active',sec==='women');
+  document.getElementById('tabPerfumes').classList.toggle('active',sec==='perfumes');
+  document.getElementById('tabTesters').classList.toggle('active',sec==='testers');
   var closed=sections[sec]===false;
   document.getElementById('soonBox').style.display=closed?'block':'none';
   document.getElementById('perfumesGrid').style.display=closed?'none':'';
@@ -1842,14 +1846,15 @@ function openSection(sec){
   if(location.hash.slice(1)===sec) showSection(sec); else location.hash=sec;
 }
 function backToSections(){ if(location.hash) location.hash=''; else showPicker(); }
-function applyHash(){ var h=location.hash.slice(1); if(h==='men'||h==='women') showSection(h); else showPicker(); }
+function applyHash(){ var h=location.hash.slice(1); if(h==='men'||h==='women') h='perfumes';
+  if(h==='perfumes'||h==='testers') showSection(h); else showPicker(); }
 window.addEventListener('hashchange',applyHash);
 function initSections(){
   applySectionsUI(); applyHash();
   if(!window.DirazCloud) return;
   DirazCloud.rpc('site_sections').then(function(r){
     if(r && typeof r==='object'){
-      sections=Object.assign({men:true,women:true},r);
+      sections=normSections(r);
       try{ localStorage.setItem('diraz_sections',JSON.stringify(sections)); }catch(e){}
       applySectionsUI(); if(curSection) showSection(curSection);
     }
@@ -1892,7 +1897,7 @@ function dzAdHtml(a){
 
 (function(){
   var ads=[];
-  function list(slot){ return ads.filter(function(a){ return a && a.image && a.active!==false && a.slot===slot && (!a.sec||a.sec==='all'||a.sec===curSection); }); }
+  function list(slot){ return ads.filter(function(a){ return a && a.image && a.active!==false && a.slot===slot && (!a.sec||a.sec==='all'||a.sec===curSection||(curSection==='perfumes'&&(a.sec==='men'||a.sec==='women'))); }); }
   window.dzRenderAds=function(){
     var t=document.getElementById('dzAdTop'), b=document.getElementById('dzAdBottom');
     if(t) t.innerHTML=list('top').map(dzAdHtml).join('');
@@ -2699,7 +2704,7 @@ requestAnimationFrame(frame);
 /* صفحة "كوّن بكجك": تشتغل على نفس السلة، فسعر البكج والحساب والطلب مثل ما هم */
 (function(){
   var PK={'0,2':['بكج كرسمس الثنائي',0,2],'0,3':['بكج كرسمس 3 عطور',0,3],'1,2':['بكج كرسمس الفاخر',1,2]};
-  var cur,sec='women',q='';
+  var cur,sec='perfumes',q='';
   var css=document.createElement('style');
   css.textContent='#pkb{position:fixed;inset:0;z-index:900;display:none;overflow:auto;background:linear-gradient(160deg,#6d0f28,#a8173d);font-family:Cairo,sans-serif;direction:rtl;color:#fff;padding-bottom:110px}'+
   '#pkb button{font-family:inherit;cursor:pointer;border:0;border-radius:20px;font-weight:700}'+
@@ -2717,7 +2722,7 @@ requestAnimationFrame(frame);
   '#pkm{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:20px}#pkm div{background:#fff;color:#7a0f2e;border-radius:18px;padding:18px;max-width:320px;text-align:center}#pkm button{padding:8px 18px;margin:4px;background:#a8173d;color:#fff}';
   document.head.appendChild(css);
   var el=document.createElement('div'); el.id='pkb';
-  el.innerHTML='<div class="pkh"><button type="button" class="pkx">رجوع</button><h2></h2><div class="pks"></div><input id="pkq" type="search" placeholder="ابحث عن عطر..."><div class="pkt"><button type="button" data-s="women">نسائي</button><button type="button" data-s="men">رجالي</button></div></div><div class="pkg"></div><div class="pkf"><div></div><button type="button">كمّل الطلب</button></div><div id="pkm"><div><p></p><button type="button">لا، رجوع</button><button type="button">إي، أضيف</button></div></div>';
+  el.innerHTML='<div class="pkh"><button type="button" class="pkx">رجوع</button><h2></h2><div class="pks"></div><input id="pkq" type="search" placeholder="ابحث عن عطر..."></div><div class="pkg"></div><div class="pkf"><div></div><button type="button">كمّل الطلب</button></div><div id="pkm"><div><p></p><button type="button">لا، رجوع</button><button type="button">إي، أضيف</button></div></div>';
   document.body.appendChild(el);
   function $(s){return el.querySelector(s);}
   function count(sz){return cart.reduce(function(n,i){return n+(cartSize(i)===sz?i.qty:0);},0);}
@@ -2771,7 +2776,6 @@ requestAnimationFrame(frame);
   }
   function draw(){
     $('h2').textContent=cur[0];
-    el.querySelectorAll('.pkt button').forEach(function(b){b.className=b.dataset.s===sec?'on':'';});
     slots();
   }
   function setSec(s){
@@ -2783,12 +2787,11 @@ requestAnimationFrame(frame);
   document.addEventListener('click',function(e){
     var k=e.target.getAttribute&&e.target.getAttribute('data-pk'); if(!k)return;
     cur=PK[k]; q=''; $('#pkq').value=''; el.style.display='block'; document.body.style.overflow='hidden';
-    draw(); setSec(sections.women!==false?'women':'men');
+    draw(); setSec('perfumes');
     if(count('50ml')>cur[1]||count('30ml')>cur[2]) ask('سلتك بيها عطور ما تناسب هذا البكج. تريد أفرغها وتبدأ من جديد؟',function(){cart=[];saveCart();updateCartUI();renderCards();draw();});
   });
   $('.pkx').onclick=close;
   $('#pkq').oninput=function(){q=normAr(this.value);cards();};
-  el.querySelectorAll('.pkt button').forEach(function(b){b.onclick=function(){setSec(b.dataset.s);};});
   $('.pkf button').onclick=function(){close();openCart();};
 })();
 </script>

@@ -433,15 +433,15 @@ textarea{resize:vertical;min-height:80px}
     </div>
     <div id="githubInstr" class="github-instr"></div>
     <!-- إغلاق الأقسام -->
-    <div id="secMenBar" class="site-status-bar on">
-      <div class="status-info"><h3 id="secMenTitle">قسم الرجالي: مفتوح</h3><p id="secMenDesc">الزبائن يشوفون عطور الرجال ويطلبون منها</p></div>
-      <div class="toggle-wrap"><span class="toggle-label" id="secMenLabel">مفتوح</span>
-        <label class="switch"><input type="checkbox" id="secMen" onchange="toggleSection()" checked><span class="slider-sw"></span></label></div>
+    <div id="secPerfumesBar" class="site-status-bar on">
+      <div class="status-info"><h3 id="secPerfumesTitle">قسم العطور: مفتوح</h3><p id="secPerfumesDesc">الزبائن يشوفون العطور ويطلبون منها</p></div>
+      <div class="toggle-wrap"><span class="toggle-label" id="secPerfumesLabel">مفتوح</span>
+        <label class="switch"><input type="checkbox" id="secPerfumes" onchange="toggleSection()" checked><span class="slider-sw"></span></label></div>
     </div>
-    <div id="secWomenBar" class="site-status-bar on">
-      <div class="status-info"><h3 id="secWomenTitle">قسم النسائي: مفتوح</h3><p id="secWomenDesc">الزبائن يشوفون عطور النساء ويطلبون منها</p></div>
-      <div class="toggle-wrap"><span class="toggle-label" id="secWomenLabel">مفتوح</span>
-        <label class="switch"><input type="checkbox" id="secWomen" onchange="toggleSection()" checked><span class="slider-sw"></span></label></div>
+    <div id="secTestersBar" class="site-status-bar on">
+      <div class="status-info"><h3 id="secTestersTitle">قسم التيسترات: مفتوح</h3><p id="secTestersDesc">الزبائن يشوفون التيسترات ويطلبون منها</p></div>
+      <div class="toggle-wrap"><span class="toggle-label" id="secTestersLabel">مفتوح</span>
+        <label class="switch"><input type="checkbox" id="secTesters" onchange="toggleSection()" checked><span class="slider-sw"></span></label></div>
     </div>
 
     <!-- إحصائيات -->
@@ -520,7 +520,7 @@ textarea{resize:vertical;min-height:80px}
               <div class="g"><label>مكان الإعلان</label>
                 <select data-k="slot" onchange="adsSet(this)"><option value="top">أعلى صفحة العطور</option><option value="between">بين العطور</option><option value="bottom">أسفل الصفحة (بعد العطور)</option></select></div>
               <div class="g"><label>يظهر في قسم</label>
-                <select data-k="sec" onchange="adsSet(this)"><option value="all">كل الأقسام</option><option value="men">رجالي فقط</option><option value="women">نسائي فقط</option></select></div>
+                <select data-k="sec" onchange="adsSet(this)"><option value="all">كل الأقسام</option><option value="perfumes">العطور فقط</option><option value="testers">التيسترات فقط</option></select></div>
             </div>
             <div class="g" id="adGBetween"><label>يظهر بعد العطر رقم</label><input type="number" min="1" max="50" data-k="after" data-n="1" oninput="adsSet(this)"><div class="hint">مثلاً 2 = بين العطر الثاني والثالث. تكدر تضيف أكثر من إعلان بأرقام مختلفة.</div></div>
             <div class="sec">🖼️ شكل الصورة</div>
@@ -731,6 +731,18 @@ textarea{resize:vertical;min-height:80px}
         <button class="btn-save" onclick="savePerfume()">💾 حفظ العطر</button>
         <button class="btn-cancel" id="cancelBtn" onclick="resetForm()">إلغاء التعديل</button>
       </div>
+    </div>
+
+    <!-- التيسترات -->
+    <div class="section-card">
+      <h2>🧪 التيسترات</h2>
+      <p style="margin-bottom:10px">نفس العطور وأسمائها ووصفها، بسعر 3,000 دينار. هنا بس الصور.</p>
+      <div class="form-group full">
+        <label>صورة وحدة لكل التيسترات</label>
+        <input type="file" accept="image/*" onchange="testerUpload(this,-1)">
+        <div id="testerAllBox" style="margin-top:8px"></div>
+      </div>
+      <div class="perfume-list" id="testerList" style="margin-top:14px"></div>
     </div>
 
     <!-- قائمة العطور -->
@@ -1476,7 +1488,7 @@ function editPerfume(i){
   card.scrollIntoView({behavior:'smooth',block:'start'});
   setTimeout(function(){ try{ document.getElementById('f_name').focus({preventScroll:true}); }catch(e){} },400);
 }
-function deletePerfume(i){ if(!confirm('حذف العطر؟'))return; var p=tryParse(STORAGE_KEY,[]); p.splice(i,1); persistPerfumes(p); renderList(); updateStorageBar(); showToast('🗑️ تم حذف العطر'); }
+function deletePerfume(i){ if(!confirm('حذف العطر؟'))return; var p=tryParse(STORAGE_KEY,[]); var gone=p.splice(i,1)[0]; if(gone&&gone.testerAll&&p[0]) p[0].testerAll=gone.testerAll; persistPerfumes(p); renderList(); updateStorageBar(); showToast('🗑️ تم حذف العطر'); }
 function resetForm(){
   ['f_name','f_nameEn','f_size','f_price','f_oldPrice','f_price30','f_oldPrice30','f_desc'].forEach(function(id){ document.getElementById(id).value=''; });
   document.getElementById('f_type').value='نسائي'; document.getElementById('f_currency').value='دينار'; document.getElementById('f_badge').value='';
@@ -1484,8 +1496,44 @@ function resetForm(){
   document.getElementById('formTitle').textContent='➕ إضافة عطر جديد'; document.getElementById('cancelBtn').style.display='none';
   selectedBase64=''; keepOldImage=false; editIndex=-1;
 }
+// ══ التيسترات ══
+function testerUpload(input,i){
+  var f=input.files[0]; if(!f) return;
+  var url=URL.createObjectURL(f), img=new Image();
+  img.onload=function(){
+    var k=Math.min(1,500/Math.max(img.width,img.height)), c=document.createElement('canvas');
+    c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+    var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(url); input.value='';
+    var p=tryParse(STORAGE_KEY,[]); if(!p.length){ showToast('❗ أضف عطر أولاً'); return; }
+    var data=c.toDataURL('image/jpeg',0.8);
+    if(i<0){ p.forEach(function(q){ delete q.testerImage; delete q.testerAll; }); p[0].testerAll=data; }
+    else if(p[i]) p[i].testerImage=data;
+    persistPerfumes(p).then(function(){ renderTesters(); updateStorageBar(); });
+    renderTesters(); showToast(i<0?'✅ الصورة انحطت على كل التيسترات':'✅ انحفظت صورة التيستر');
+  };
+  img.onerror=function(){ URL.revokeObjectURL(url); showToast('❌ ما انقرت الصورة'); };
+  img.src=url;
+}
+function testerRemove(i){
+  var p=tryParse(STORAGE_KEY,[]);
+  if(i<0) p.forEach(function(q){ delete q.testerAll; }); else if(p[i]) delete p[i].testerImage;
+  persistPerfumes(p); renderTesters(); updateStorageBar();
+}
+function renderTesters(){
+  var p=tryParse(STORAGE_KEY,[]), a=p.find(function(q){ return q.testerAll; }), all=a?a.testerAll:'';
+  document.getElementById('testerAllBox').innerHTML=all?'<img src="'+esc(all)+'" alt="" style="max-width:110px;border-radius:10px;vertical-align:middle"> <button type="button" class="btn-delete" onclick="testerRemove(-1)">✕ إزالة</button>':'';
+  document.getElementById('testerList').innerHTML=p.map(function(q,i){
+    var src=q.testerImage||all||q.image;
+    return '<div class="perfume-item"><div class="item-thumb">'+(src?'<img src="'+esc(src)+'">':'🧪')+'</div>'+
+      '<div class="perfume-info"><div class="pname">'+esc(q.name)+'</div><div class="pmeta">تيستر • 3,000 دينار</div></div>'+
+      '<div class="item-actions"><label class="btn-edit" style="cursor:pointer">📷 رفع<input type="file" accept="image/*" hidden onchange="testerUpload(this,'+i+')"></label>'+
+      (q.testerImage?'<button class="btn-delete" onclick="testerRemove('+i+')">✕</button>':'')+'</div></div>';
+  }).join('');
+}
 function renderList(){
   var perfumes = tryParse(STORAGE_KEY,[]);
+  renderTesters();
   document.getElementById('countBadge').textContent = perfumes.length;
   var list = document.getElementById('perfumeList');
   if(!perfumes.length){ list.innerHTML='<div class="no-items">لا توجد عطور بعد 🌸</div>'; return; }
@@ -1811,7 +1859,8 @@ function extRenderLog(){
 
 // ══ أقسام الموقع (رجالي / نسائي) ══
 function updateSectionBars(s){
-  [['Men','men','','الرجالي'],['Women','women','','النسائي']].forEach(function(x){
+  if(s.perfumes===undefined) s={perfumes:s.men!==false||s.women!==false, testers:s.testers!==false};
+  [['Perfumes','perfumes','','العطور'],['Testers','testers','','التيسترات']].forEach(function(x){
     var open = s[x[1]] !== false;
     document.getElementById('sec'+x[0]).checked = open;
     document.getElementById('sec'+x[0]+'Bar').className = 'site-status-bar ' + (open ? 'on' : 'off');
@@ -1821,11 +1870,11 @@ function updateSectionBars(s){
   });
 }
 function initSections(){
-  DirazCloud.rpc('site_sections').then(function(r){ updateSectionBars(r && typeof r==='object' ? r : {men:true,women:true}); })
-    .catch(function(){ updateSectionBars({men:true,women:true}); });
+  DirazCloud.rpc('site_sections').then(function(r){ updateSectionBars(r && typeof r==='object' ? r : {perfumes:true,testers:true}); })
+    .catch(function(){ updateSectionBars({perfumes:true,testers:true}); });
 }
 async function toggleSection(){
-  var s = { men: document.getElementById('secMen').checked, women: document.getElementById('secWomen').checked };
+  var s = { perfumes: document.getElementById('secPerfumes').checked, testers: document.getElementById('secTesters').checked };
   try{
     await DirazCloud.upsert('site_config',[{key:'sections', value:s}]);
     updateSectionBars(s);
@@ -2404,7 +2453,7 @@ function dzAdHtml(a){
   function $(i){ return document.getElementById(i); }
   function E(t){ return dzAdEsc(t); }
   function toast(m){ try{ showToast(m); }catch(e){ alert(m); } }
-  var SLOT={top:'أعلى صفحة العطور',between:'بين العطور',bottom:'أسفل الصفحة'}, SEC={all:'كل الأقسام',men:'رجالي فقط',women:'نسائي فقط'};
+  var SLOT={top:'أعلى صفحة العطور',between:'بين العطور',bottom:'أسفل الصفحة'}, SEC={all:'كل الأقسام',perfumes:'العطور فقط',testers:'التيسترات فقط',men:'العطور فقط',women:'العطور فقط'};
   function def(){ return {id:Date.now().toString(36),slot:'top',after:2,sec:'all',mode:'natural',h:220,zoom:1,x:50,y:50,radius:18,gap:12,title:'',sub:'',btn:'',link:'',pos:'bot',al:'c',color:'white',shade:0,active:true,image:''}; }
   function saveLocal(){ try{ localStorage.setItem(KEY,JSON.stringify(arr)); return true; }catch(e){ return false; } }
   async function persist(){
