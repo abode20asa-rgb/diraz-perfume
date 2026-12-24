@@ -2140,7 +2140,7 @@ function cuActs(m){ if(m.deleted) return '';
       return m.sender==='admin'
         ? '<div class="dzsp-m ad"><b>فريق الدعم</b>'+esc(m.body)+'<small>'+hm(m.at)+(m.edited?' · معدّلة':'')+'</small></div>'
         : '<div class="dzsp-m me">'+esc(m.body)+'<small>'+hm(m.at)+(m.edited?' · معدّلة':'')+ticks(m)+'</small>'+cuActs(m)+'</div>';
-    }).join('')+(closed?'<div class="dzsp-m ad">🔒 التذكرة مغلقة. إذا ترسل رسالة تنفتح من جديد.</div>':'');
+    }).join('');
     if(nearBottom||opened) box.scrollTop=box.scrollHeight;
   }
   function showUi(){
