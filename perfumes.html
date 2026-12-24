@@ -1419,18 +1419,7 @@ async function sendOrder(deliveryFee=0, deliveryCustomer=tryParse(CUSTOMER_KEY,{
     showToast('📡 الكوبون يحتاج إنترنت، شيله أو انتظر رجوع النت');
     return;
   }
-  // حفظ الطلب
-  if(appliedCoupon){
-    const customerKey=cust.phone ? cust.phone.replace(/\D/g,'') : 'device';
-    let redeemed=(window.__dzRedeemed===appliedCoupon.code+'|'+customerKey); // انستهلك بمحاولة سابقة فشل إرسالها
-    if(!redeemed){ try{ redeemed=await DirazCloud.rpc('redeem_coupon',{p_code:appliedCoupon.code,p_customer_key:customerKey}); }catch(e){}
-      if(redeemed) window.__dzRedeemed=appliedCoupon.code+'|'+customerKey; }
-    if(!redeemed){
-      removeCoupon();
-      showToast('❌ الكود لم يعد صالحاً، تم إلغاء الخصم');
-      return;
-    }
-  }
+  // الكوبون ينحسب وينستهلك داخل Supabase وقت حفظ الطلب
   const orderCode=await getOrderCode();
   const order={id:Date.now(),code:orderCode,...(window.dzOrderToken?{ctoken:window.dzOrderToken()}:{}),customer:{name:cust.name||'—',phone:cust.phone||'—',address:cust.address||'—',province:cust.province||'—',area:cust.area||'—',age:cust.age||''},items:JSON.parse(JSON.stringify(cart)),subtotal,deliveryFee,total,currency:cur,date:new Date().toISOString(),status:'pending',coupon:appliedCoupon?{code:appliedCoupon.code,discount:discountAmount}:null};
   { const nt=(document.getElementById('orderNotes')||{}).value; if(nt&&nt.trim()) order.notes=nt.trim().slice(0,200); }
@@ -1466,7 +1455,6 @@ async function sendOrder(deliveryFee=0, deliveryCustomer=tryParse(CUSTOMER_KEY,{
     dzNotice('📡 تعذّر إرسال الطلب الآن (الإنترنت مقطوع أو ضعيف). انحفظ طلبك (كود <b>'+order.code+'</b>) وراح يوصل تلقائياً أول ما يرجع النت.<br><small>خلّي الموقع مفتوح، أو افتحه لاحقاً وانت متصل.</small>',0);
     return;
   }
-  window.__dzRedeemed=null;
   try{const orders=tryParse(ORDERS_KEY,[]); orders.unshift(order); localStorage.setItem(ORDERS_KEY,JSON.stringify(orders));}catch(e){}
   if(window.DirazPush) DirazPush.ordered();
 
