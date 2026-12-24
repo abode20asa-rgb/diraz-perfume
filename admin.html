@@ -733,18 +733,6 @@ textarea{resize:vertical;min-height:80px}
       </div>
     </div>
 
-    <!-- التيسترات -->
-    <div class="section-card">
-      <h2>🧪 التيسترات</h2>
-      <p style="margin-bottom:10px">نفس العطور وأسمائها ووصفها، بسعر 3,000 دينار. هنا بس الصور.</p>
-      <div class="form-group full">
-        <label>صورة وحدة لكل التيسترات</label>
-        <input type="file" accept="image/*" onchange="testerUpload(this,-1)">
-        <div id="testerAllBox" style="margin-top:8px"></div>
-      </div>
-      <div class="perfume-list" id="testerList" style="margin-top:14px"></div>
-    </div>
-
     <!-- قائمة العطور -->
     <div class="section-card">
       <h2>🌺 العطور الحالية (<span id="countBadge">0</span>)</h2>
@@ -1488,7 +1476,7 @@ function editPerfume(i){
   card.scrollIntoView({behavior:'smooth',block:'start'});
   setTimeout(function(){ try{ document.getElementById('f_name').focus({preventScroll:true}); }catch(e){} },400);
 }
-function deletePerfume(i){ if(!confirm('حذف العطر؟'))return; var p=tryParse(STORAGE_KEY,[]); var gone=p.splice(i,1)[0]; if(gone&&gone.testerAll&&p[0]) p[0].testerAll=gone.testerAll; persistPerfumes(p); renderList(); updateStorageBar(); showToast('🗑️ تم حذف العطر'); }
+function deletePerfume(i){ if(!confirm('حذف العطر؟'))return; var p=tryParse(STORAGE_KEY,[]); p.splice(i,1); persistPerfumes(p); renderList(); updateStorageBar(); showToast('🗑️ تم حذف العطر'); }
 function resetForm(){
   ['f_name','f_nameEn','f_size','f_price','f_oldPrice','f_price30','f_oldPrice30','f_desc'].forEach(function(id){ document.getElementById(id).value=''; });
   document.getElementById('f_type').value='نسائي'; document.getElementById('f_currency').value='دينار'; document.getElementById('f_badge').value='';
@@ -1496,44 +1484,8 @@ function resetForm(){
   document.getElementById('formTitle').textContent='➕ إضافة عطر جديد'; document.getElementById('cancelBtn').style.display='none';
   selectedBase64=''; keepOldImage=false; editIndex=-1;
 }
-// ══ التيسترات ══
-function testerUpload(input,i){
-  var f=input.files[0]; if(!f) return;
-  var url=URL.createObjectURL(f), img=new Image();
-  img.onload=function(){
-    var k=Math.min(1,500/Math.max(img.width,img.height)), c=document.createElement('canvas');
-    c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
-    var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
-    URL.revokeObjectURL(url); input.value='';
-    var p=tryParse(STORAGE_KEY,[]); if(!p.length){ showToast('❗ أضف عطر أولاً'); return; }
-    var data=c.toDataURL('image/jpeg',0.8);
-    if(i<0){ p.forEach(function(q){ delete q.testerImage; delete q.testerAll; }); p[0].testerAll=data; }
-    else if(p[i]) p[i].testerImage=data;
-    persistPerfumes(p).then(function(){ renderTesters(); updateStorageBar(); });
-    renderTesters(); showToast(i<0?'✅ الصورة انحطت على كل التيسترات':'✅ انحفظت صورة التيستر');
-  };
-  img.onerror=function(){ URL.revokeObjectURL(url); showToast('❌ ما انقرت الصورة'); };
-  img.src=url;
-}
-function testerRemove(i){
-  var p=tryParse(STORAGE_KEY,[]);
-  if(i<0) p.forEach(function(q){ delete q.testerAll; }); else if(p[i]) delete p[i].testerImage;
-  persistPerfumes(p); renderTesters(); updateStorageBar();
-}
-function renderTesters(){
-  var p=tryParse(STORAGE_KEY,[]), a=p.find(function(q){ return q.testerAll; }), all=a?a.testerAll:'';
-  document.getElementById('testerAllBox').innerHTML=all?'<img src="'+esc(all)+'" alt="" style="max-width:110px;border-radius:10px;vertical-align:middle"> <button type="button" class="btn-delete" onclick="testerRemove(-1)">✕ إزالة</button>':'';
-  document.getElementById('testerList').innerHTML=p.map(function(q,i){
-    var src=q.testerImage||all||q.image;
-    return '<div class="perfume-item"><div class="item-thumb">'+(src?'<img src="'+esc(src)+'">':'🧪')+'</div>'+
-      '<div class="perfume-info"><div class="pname">'+esc(q.name)+'</div><div class="pmeta">تيستر • 3,000 دينار</div></div>'+
-      '<div class="item-actions"><label class="btn-edit" style="cursor:pointer">📷 رفع<input type="file" accept="image/*" hidden onchange="testerUpload(this,'+i+')"></label>'+
-      (q.testerImage?'<button class="btn-delete" onclick="testerRemove('+i+')">✕</button>':'')+'</div></div>';
-  }).join('');
-}
 function renderList(){
   var perfumes = tryParse(STORAGE_KEY,[]);
-  renderTesters();
   document.getElementById('countBadge').textContent = perfumes.length;
   var list = document.getElementById('perfumeList');
   if(!perfumes.length){ list.innerHTML='<div class="no-items">لا توجد عطور بعد 🌸</div>'; return; }
