@@ -449,7 +449,7 @@ textarea{resize:vertical;min-height:80px}
 
     <!-- الدعم -->
     <div class="section-card" id="supportCard">
-      <h2>💬 الدعم <span class="sp-un" id="spTotal" style="display:none;vertical-align:middle">0</span></h2>
+      <h2>💬 الدعم <span class="sp-un" id="spTotal" style="display:none;vertical-align:middle">0</span> <button type="button" id="spClosedBtn" onclick="spShow(event)" onkeydown="event.stopPropagation()" style="vertical-align:middle;margin-inline-start:10px;background:#fff;color:#a8456a;border:0;border-radius:50px;padding:5px 14px;font:700 .8rem Cairo,sans-serif;cursor:pointer">🔒 التذاكر المغلقة</button></h2>
       <div id="spStatus" class="no-items" style="padding:0 0 10px;display:none"></div>
       <div class="sp-wrap">
         <div class="sp-list" id="spList"><div class="no-items">...</div></div>
@@ -1515,6 +1515,14 @@ function spFail(e){
   st.style.display = 'block';
   st.textContent = /support_admin|PGRST202|404/i.test(m) ? '⚠️ شغّل supabase-support.sql في Supabase حتى يشتغل الدعم' : '⚠️ تعذّر تحميل الدعم';
 }
+var spClosedView = false;
+function spShow(e){
+  e.stopPropagation(); // حتى ما ينطوي القسم
+  spClosedView = !spClosedView;
+  document.getElementById('spClosedBtn').textContent = spClosedView ? '💬 المحادثات المفتوحة' : '🔒 التذاكر المغلقة';
+  if(window.dzOpenCard) dzOpenCard(document.getElementById('supportCard'));
+  spLoadChats();
+}
 async function spLoadChats(){
   try{
     var rows = await DirazCloud.rpc('support_admin_chats');
@@ -1527,8 +1535,9 @@ async function spLoadChats(){
     spPrevTotal = total;
     spBtn();
     var box = document.getElementById('spList');
-    if(!spChats.length){ box.innerHTML = '<div class="no-items">ما كو محادثات بعد</div>'; return; }
-    box.innerHTML = spChats.map(function(c){
+    var shown = spChats.filter(function(c){ return !!c.closed === spClosedView; });
+    if(!shown.length){ box.innerHTML = '<div class="no-items">'+(spClosedView?'ما كو تذاكر مغلقة':'ما كو محادثات مفتوحة')+'</div>'; return; }
+    box.innerHTML = shown.map(function(c){
       var un = Number(c.unread)||0;
       return '<button type="button" class="sp-chat'+(c.chat_id===spCur?' act':'')+'" data-id="'+spEsc(c.chat_id)+'">'+
         '<div class="n"><span>'+(c.closed?'🔒 ':'')+(un?'🔴 ':'')+spEsc(c.name||'زائر')+'</span>'+(un?'<span class="sp-un">'+un+'</span>':'')+'</div>'+
@@ -1597,28 +1606,14 @@ function spBtn(){
   b.textContent = c ? '🔓 فتح التذكرة' : '🔒 غلق التذكرة';
   b.style.background = c ? '#2e7d32' : '';
 }
-async function spExport(chat){
-  var rows = await DirazCloud.rpc('support_admin_export', {p_chat: chat});
-  var who = rows.filter(function(m){ return m.sender==='user'; })[0] || {};
-  var out = ['محادثة دعم ديراز', 'الزبون: '+(who.name||'زائر')+' '+(who.phone||''), ''];
-  rows.forEach(function(m){
-    out.push('['+spTime(m.at)+'] '+(m.sender==='admin'?'الدعم':'الزبون')+': '+m.body);
-    m.history.forEach(function(h){ out.push('    '+(h.action==='delete'?'النص قبل الحذف':'النص قبل التعديل')+' ('+spTime(h.at)+'): '+h.body); });
-  });
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff'+out.join('\r\n')], {type:'text/plain;charset=utf-8'}));
-  a.download = 'diraz-chat-'+(who.phone||chat.slice(0,8))+'-'+new Date().toISOString().slice(0,10)+'.txt';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
-}
 async function spToggle(){ // غلق أو فتح، والرسائل تبقى محفوظة
   if(!spCur) return;
-  var close = !spIsClosed(), chat = spCur;
+  var close = !spIsClosed();
   try{
     await DirazCloud.rpc('support_admin_set_closed', {p_chat: spCur, p_closed: close});
     showToast(close ? '🔒 تم غلق التذكرة' : '🔓 انفتحت التذكرة'); await spLoadChats();
   }catch(e){ showToast('❌ ما تغيرت حالة التذكرة'); return; }
-  if(close){ try{ await spExport(chat); }catch(e){ showToast('❌ التذكرة انغلقت بس ملف المحادثة ما نزل'); } }
+
 }
 function spStart(){
   spLoadChats();
