@@ -2050,7 +2050,6 @@ function dzAdHtml(a){
 <div id="dzSupport" role="dialog" aria-label="الدعم">
   <div class="dzsp-head">
     <div class="t">💬 الدعم<small>نرد عليك بأقرب وقت</small></div>
-    <button type="button" id="dzspClose" onclick="dzSupportEndTicket()" style="display:none;background:#e53935;color:#fff;border:0;border-radius:20px;padding:4px 12px;font:700 .75rem Cairo,sans-serif;cursor:pointer">🔒 غلق التذكرة</button>
     <button type="button" class="dzsp-x" onclick="dzSupportClose()" aria-label="إغلاق">✕</button>
   </div>
   <div class="dzsp-msgs" id="dzspMsgs"></div>
@@ -2114,18 +2113,34 @@ function dzAdHtml(a){
   function hm(at){ try{ return new Date(at).toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
   function err(t){ var e=$('dzspErr'); if(!t){ e.style.display='none'; return; } e.textContent=t; e.style.display='block'; setTimeout(function(){ e.style.display='none'; },4000); }
 
+var cuEdit=null, cuDel=null;
+function cuActs(m){ if(m.deleted) return '';
+  var b=function(a,h){ return '<button type="button" data-a="'+a+'" data-id="'+m.id+'" aria-label="'+(a==='e'?'تعديل':'حذف')+'" style="background:#fff;border:0;border-radius:9px;padding:3px 9px;cursor:pointer;color:#c62828;font:700 .7rem Cairo,sans-serif">'+h+'</button>'; };
+  return '<div style="display:flex;gap:6px;margin-top:5px">'+b('e','<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4a2.8 2.8 0 014 4L9 19z"/></svg>')+b('d',cuDel===m.id?'تأكيد الحذف؟':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>')+'</div>'; }
+  function cancelEdit(){ if(cuEdit!==null){ cuEdit=null; $('dzspIn').value=''; $('dzspSend').textContent='➤'; } }
+  function act(e){
+    var b=e.target.closest('button[data-a]'); if(!b) return;
+    var id=Number(b.getAttribute('data-id')), m=msgs.filter(function(x){return x.id===id;})[0]; if(!m) return;
+    if(b.getAttribute('data-a')==='e'){
+      if(cuEdit===id) return cancelEdit();
+      cuEdit=id; $('dzspIn').value=m.body; $('dzspSend').textContent='✓'; $('dzspIn').focus(); return;
+    }
+    if(cuDel!==id){ cuDel=id; render(); setTimeout(function(){ if(cuDel===id){ cuDel=null; render(); } },3000); return; }
+    cuDel=null; if(cuEdit===id) cancelEdit();
+    rpc('support_user_change',{p_chat:chatId(false),p_id:id,p_body:null}).then(function(){ return poll(false); })
+      .catch(function(){ err('ما انحذفت الرسالة، جرّب مرة ثانية'); });
+  }
   function render(){
-    var box=$('dzspMsgs');
+    var box=$('dzspMsgs'); box.onclick=act;
     if(!registered()){ box.innerHTML='<div class="dzsp-m ad"><b>فريق الدعم</b>أهلاً بك 🌸 حتى تكدر تستخدم الدعم لازم تسجّل بياناتك أول.</div>'; return; }
     if(!notifOk() && !msgs.length){ box.innerHTML='<div class="dzsp-m ad"><b>فريق الدعم</b>أهلاً بك 🌸 لاستخدام الدعم يُرجى تفعيل الإشعارات أولاً، ليصلك تنبيه فور ردّ الفريق على رسالتك.</div>'; return; }
     var nearBottom = box.scrollHeight-box.scrollTop-box.clientHeight < 80;
     var welcome='<div class="dzsp-m ad"><b>فريق الدعم</b>أهلاً بك 🌸 شلون نكدر نساعدك؟</div>';
     box.innerHTML=welcome+msgs.map(function(m){
       return m.sender==='admin'
-        ? '<div class="dzsp-m ad"><b>فريق الدعم</b>'+esc(m.body)+'<small>'+hm(m.at)+'</small></div>'
-        : '<div class="dzsp-m me">'+esc(m.body)+'<small>'+hm(m.at)+ticks(m)+'</small></div>';
+        ? '<div class="dzsp-m ad"><b>فريق الدعم</b>'+esc(m.body)+'<small>'+hm(m.at)+(m.edited?' · معدّلة':'')+'</small></div>'
+        : '<div class="dzsp-m me">'+esc(m.body)+'<small>'+hm(m.at)+(m.edited?' · معدّلة':'')+ticks(m)+'</small>'+cuActs(m)+'</div>';
     }).join('')+(closed?'<div class="dzsp-m ad">🔒 التذكرة مغلقة. إذا ترسل رسالة تنفتح من جديد.</div>':'');
-    $('dzspClose').style.display=(msgs.length && !closed)?'inline-block':'none';
     if(nearBottom||opened) box.scrollTop=box.scrollHeight;
   }
   function showUi(){
@@ -2196,11 +2211,6 @@ function dzAdHtml(a){
     try{ Promise.resolve(Notification.requestPermission(afterNotif)).then(afterNotif); }
     catch(e){ afterNotif(); }
   };
-  window.dzSupportEndTicket=function(){
-    var id=chatId(false); if(!id) return;
-    rpc('support_close',{p_chat:id}).then(function(){ closed=true; render(); })
-      .catch(function(){ err('ما انغلقت التذكرة، جرّب مرة ثانية'); });
-  };
   window.dzSupportSend=function(){
     if(sending) return;
     if(registered() && !notifOk()){ showUi(); render(); return; }
@@ -2208,6 +2218,12 @@ function dzAdHtml(a){
     if(!body) return;
     if(!registered()){ showUi(); render(); return; }
     var c=customer(), id=chatId(true);
+    if(cuEdit!==null){
+      sending=true;
+      rpc('support_user_change',{p_chat:id,p_id:cuEdit,p_body:body}).then(function(){ cancelEdit(); return poll(false); })
+        .catch(function(){ err('ما تعدلت الرسالة، جرّب مرة ثانية'); }).then(function(){ sending=false; });
+      return;
+    }
     sending=true; $('dzspSend').disabled=true;
     rpc('support_send',{p_chat:id,p_name:myName(),p_phone:myPhone(),p_body:body}).then(function(){
       inp.value=''; inp.style.height='auto'; closed=false;
