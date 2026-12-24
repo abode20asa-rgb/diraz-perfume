@@ -1540,7 +1540,7 @@ async function spLoadChats(){
 var spEdit=null, spDel=null;
 function spActs(m){ if(m.deleted) return '';
   var b=function(a,h){ return '<button type="button" data-a="'+a+'" data-id="'+m.id+'" aria-label="'+(a==='e'?'تعديل':'حذف')+'" style="background:#fff;border:0;border-radius:9px;padding:3px 9px;cursor:pointer;color:#c62828;font:700 .7rem Cairo,sans-serif">'+h+'</button>'; };
-  return '<div style="display:flex;gap:6px;margin-top:5px">'+b('e','<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4a2.8 2.8 0 014 4L9 19z"/></svg>')+b('d',spDel===m.id?'تأكيد الحذف؟':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>')+'</div>'; }
+  return '<div style="display:flex;gap:6px;margin-top:5px">'+(Date.now()-new Date(m.at).getTime()<9e5?b('e','<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4a2.8 2.8 0 014 4L9 19z"/></svg>'):'')+b('d',spDel===m.id?'تأكيد الحذف؟':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>')+'</div>'; }
 var spRows=[];
 function spCancel(){ if(spEdit!==null){ spEdit=null; document.getElementById('spIn').value=''; document.getElementById('spSendBtn').textContent='إرسال'; } }
 async function spAct(e){
@@ -1588,7 +1588,7 @@ async function spSend(){
     if(spEdit!==null){ await DirazCloud.rpc('support_admin_change', {p_chat: spCur, p_id: spEdit, p_body: v}); spCancel(); }
     else { await DirazCloud.rpc('support_admin_reply', {p_chat: spCur, p_body: v}); inp.value = ''; }
     await spLoadThread(true); spLoadChats();
-  }catch(e){ showToast('❌ فشل إرسال الرد'); }
+  }catch(e){ showToast(spEdit!==null ? '❌ ما تعدلت، التعديل بس خلال 15 دقيقة' : '❌ فشل إرسال الرد'); }
   finally{ b.disabled = false; }
 }
 function spIsClosed(){ return spChats.some(function(c){ return c.chat_id===spCur && c.closed; }); }
@@ -1597,13 +1597,28 @@ function spBtn(){
   b.textContent = c ? '🔓 فتح التذكرة' : '🔒 غلق التذكرة';
   b.style.background = c ? '#2e7d32' : '';
 }
+async function spExport(chat){
+  var rows = await DirazCloud.rpc('support_admin_export', {p_chat: chat});
+  var who = rows.filter(function(m){ return m.sender==='user'; })[0] || {};
+  var out = ['محادثة دعم ديراز', 'الزبون: '+(who.name||'زائر')+' '+(who.phone||''), ''];
+  rows.forEach(function(m){
+    out.push('['+spTime(m.at)+'] '+(m.sender==='admin'?'الدعم':'الزبون')+': '+m.body);
+    m.history.forEach(function(h){ out.push('    '+(h.action==='delete'?'النص قبل الحذف':'النص قبل التعديل')+' ('+spTime(h.at)+'): '+h.body); });
+  });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff'+out.join('\r\n')], {type:'text/plain;charset=utf-8'}));
+  a.download = 'diraz-chat-'+(who.phone||chat.slice(0,8))+'-'+new Date().toISOString().slice(0,10)+'.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+}
 async function spToggle(){ // غلق أو فتح، والرسائل تبقى محفوظة
   if(!spCur) return;
-  var close = !spIsClosed();
+  var close = !spIsClosed(), chat = spCur;
   try{
     await DirazCloud.rpc('support_admin_set_closed', {p_chat: spCur, p_closed: close});
     showToast(close ? '🔒 تم غلق التذكرة' : '🔓 انفتحت التذكرة'); await spLoadChats();
-  }catch(e){ showToast('❌ ما تغيرت حالة التذكرة'); }
+  }catch(e){ showToast('❌ ما تغيرت حالة التذكرة'); return; }
+  if(close){ try{ await spExport(chat); }catch(e){ showToast('❌ التذكرة انغلقت بس ملف المحادثة ما نزل'); } }
 }
 function spStart(){
   spLoadChats();

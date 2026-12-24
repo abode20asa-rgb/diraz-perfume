@@ -2116,7 +2116,7 @@ function dzAdHtml(a){
 var cuEdit=null, cuDel=null;
 function cuActs(m){ if(m.deleted) return '';
   var b=function(a,h){ return '<button type="button" data-a="'+a+'" data-id="'+m.id+'" aria-label="'+(a==='e'?'تعديل':'حذف')+'" style="background:#fff;border:0;border-radius:9px;padding:3px 9px;cursor:pointer;color:#c62828;font:700 .7rem Cairo,sans-serif">'+h+'</button>'; };
-  return '<div style="display:flex;gap:6px;margin-top:5px">'+b('e','<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4a2.8 2.8 0 014 4L9 19z"/></svg>')+b('d',cuDel===m.id?'تأكيد الحذف؟':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>')+'</div>'; }
+  return '<div style="display:flex;gap:6px;margin-top:5px">'+(Date.now()-new Date(m.at).getTime()<9e5?b('e','<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-5L16 4a2.8 2.8 0 014 4L9 19z"/></svg>'):'')+b('d',cuDel===m.id?'تأكيد الحذف؟':'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>')+'</div>'; }
   function cancelEdit(){ if(cuEdit!==null){ cuEdit=null; $('dzspIn').value=''; $('dzspSend').textContent='➤'; } }
   function act(e){
     var b=e.target.closest('button[data-a]'); if(!b) return;
@@ -2221,7 +2221,7 @@ function cuActs(m){ if(m.deleted) return '';
     if(cuEdit!==null){
       sending=true;
       rpc('support_user_change',{p_chat:id,p_id:cuEdit,p_body:body}).then(function(){ cancelEdit(); return poll(false); })
-        .catch(function(){ err('ما تعدلت الرسالة، جرّب مرة ثانية'); }).then(function(){ sending=false; });
+        .catch(function(){ err('ما تعدلت الرسالة، التعديل بس خلال 15 دقيقة من الإرسال'); }).then(function(){ sending=false; });
       return;
     }
     sending=true; $('dzspSend').disabled=true;
