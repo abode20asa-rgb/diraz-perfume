@@ -1200,6 +1200,9 @@ function updateCartUI(){
   const currentItemCount=cart.reduce((s,i)=>s+i.qty,0);
   const rawTotal=cart.reduce((s,i)=>s+i.price*i.qty,0);
   
+  const pk=xmasPack();
+  if(pk&&appliedCoupon){ appliedCoupon=null; showCouponMsg('🎁 انطبق سعر البكج، وما يتجمع ويا كود','info'); }
+  if(!appliedCoupon) discountAmount=0;
   // إعادة حساب الخصم عند كل تحديث
   if(appliedCoupon){
     if(currentItemCount<2){
@@ -1220,6 +1223,7 @@ function updateCartUI(){
     }
   }
   
+  if(pk) discountAmount=rawTotal-pk.price;
   const total=Math.max(rawTotal-discountAmount,0);
   const count=cart.reduce((s,i)=>s+i.qty,0);
   const cur=cart.length?cart[0].currency:'دينار';
@@ -1259,14 +1263,26 @@ function updateCartUI(){
         <button class="qty-btn" onclick="changeQty(${item.idx},'${cartSize(item)}',1)">+</button>
       </div>
       <button class="ci-remove" onclick="removeFromCart(${item.idx},'${cartSize(item)}')">🗑️</button>
-    </div>`).join('');
+    </div>`).join('')+xmasLine();
+}
+
+// ── بكجات الكرسمس (تنتهي نهاية 6 كانون الثاني) ──
+function xmasPack(){
+  if(new Date()>=new Date('2027-01-07T00:00:00+03:00')) return null;
+  let a=0,b=0; cart.forEach(i=>{ if(cartSize(i)==='30ml') b+=i.qty; else a+=i.qty; });
+  const m={'0,2':[30000,4,'بكج كرسمس الثنائي'],'0,3':[40000,3,'بكج كرسمس 3 عطور'],'1,2':[55000,5,'بكج كرسمس الفاخر']}[a+','+b];
+  return m?{price:m[0],testers:m[1],name:m[2],note:'🎁 '+m[2]+': '+{'0,2':'2 عطر 30 مل','0,3':'3 عطور 30 مل','1,2':'1 عطر 50 مل + 2 عطر 30 مل'}[a+','+b]+' + '+m[1]+' تيسترات هدية'}:null;
+}
+function xmasLine(){
+  const k=xmasPack();
+  return k?`<div style="margin:8px 0;padding:10px;border-radius:12px;background:#a8173d;color:#fff;font-weight:700;text-align:center">${k.note}<br>سعر البكج: ${k.price.toLocaleString('en-US')} دينار</div>`:'';
 }
 
 // ── Coupon ──
 let appliedCoupon=null, discountAmount=0;
 function toggleCouponInput(){ document.getElementById('couponArea').classList.toggle('open'); }
 // ── عروض الباقات (كود 12.5% أو كود "ديراز") ──
-// 50ml: عطرين 35,000 / ثلاثة 45,000  •  30ml: ثلاثة عطر بـ30,000 (الثالث مجاني)  •  4 عطور فأكثر: خصم 5,000 لكل عطر
+// 50ml: عطرين 35,000 / ثلاثة 45,000  •  4 عطور فأكثر: خصم 5,000 لكل عطر
 function isBundleCoupon(c){ return String(c.code).toUpperCase()==='ديراز' || (c.type==='percent' && Number(c.value)===12.5); }
 const EXTRA_PERFUME_DISCOUNT=5000; // خصم لكل عطر عند 4 عطور فأكثر (بدون حد أعلى)
 function bundleTarget(count){
@@ -1278,19 +1294,17 @@ function bundleTarget(count){
     const disc=EXTRA_PERFUME_DISCOUNT*count;
     return {target:Math.max(raw-disc,0),label:'خصم '+disc.toLocaleString('en-US')+' دينار ('+count+' عطور × '+EXTRA_PERFUME_DISCOUNT.toLocaleString('en-US')+')'};
   }
-  if(size==='30ml'){
-    if(count===3) return {target:30000,label:'عطر مجاني — 3 عطور بسعر 30,000 دينار'};
-    return {error:'need3'};
-  }
+  if(size==='30ml') return {error:'no30'}; // ماكو عرض على 2 أو 3 عطور 30ml
   const t=count===2?35000:45000;
   return {target:t,label:'سعر خاص '+t.toLocaleString('en-US')+' دينار'};
 }
 function bundleErrorMsg(e){
   return e==='mixed' ? '❌ هذا العرض يشتغل إذا كل العطور بنفس الحجم (كلها 50ml أو كلها 30ml)'
-                     : 'ℹ️ عرض 30ml: اختر عطرين وأضف عطر ثالث بحجم 30ml يكون مجاني (3 عطر بـ30,000 دينار)، ثم طبّق الكود';
+                     : 'ℹ️ هذا العرض على حجم 50ml بس';
 }
 function showCouponMsg(msg,type){ const el=document.getElementById('couponMsg'); el.textContent=msg; el.className='coupon-msg '+type; }
 async function applyCoupon(){
+  if(xmasPack()){showCouponMsg('🎁 سعر البكج منطبق، وما يتجمع ويا كود','info');return;}
   const code=(document.getElementById('couponInput').value||'').toUpperCase().replace(/\s+/g,' ').trim();
   if(!code){showCouponMsg('❗ أدخل الكود أولاً','error');return;}
   const itemCount=cart.reduce((total,item)=>total+item.qty,0);
@@ -1423,6 +1437,7 @@ async function sendOrder(deliveryFee=0, deliveryCustomer=tryParse(CUSTOMER_KEY,{
   const orderCode=await getOrderCode();
   const order={id:Date.now(),code:orderCode,...(window.dzOrderToken?{ctoken:window.dzOrderToken()}:{}),customer:{name:cust.name||'—',phone:cust.phone||'—',address:cust.address||'—',province:cust.province||'—',area:cust.area||'—',age:cust.age||''},items:JSON.parse(JSON.stringify(cart)),subtotal,deliveryFee,total,currency:cur,date:new Date().toISOString(),status:'pending',coupon:appliedCoupon?{code:appliedCoupon.code,discount:discountAmount}:null};
   { const nt=(document.getElementById('orderNotes')||{}).value; if(nt&&nt.trim()) order.notes=nt.trim().slice(0,200); }
+  { const k=xmasPack(); if(k) order.notes=[k.note,order.notes].filter(Boolean).join(' | '); }
   // بدون واتساب: الطلب لازم يوصل للسيرفر فعلاً قبل ما نأكد للزبون (محاولتين)
   let saved=false, saveErr=null;
   for(let a=0;a<2&&!saved;a++){
@@ -2408,6 +2423,288 @@ function dzAdHtml(a){
   }
   window.dzOpenPrivacy=function(e){ if(e&&e.preventDefault) e.preventDefault(); ov.classList.add('open'); var b=document.getElementById('dzPPBody'); if(b) b.scrollTop=0; return false; };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mount); else mount();
+})();
+</script>
+<script>
+/* ثلج ديراز — يختفي وحده بعد 6 كانون الثاني 2027 */
+(function(){
+if(new Date()>=new Date(2027,0,7))return;
+var W,H,D=document,cv=D.createElement('canvas'),g=cv.getContext('2d');
+var on=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+var C=4,MAX=9,flakes=[],piles=new Map(),surf=[],balls=[],hold=null,lx,ly,sy,t0=0;
+cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:99990';
+D.body.appendChild(cv);
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}size();addEventListener('resize',size);
+for(var i=0;i<(innerWidth<600?20:40);i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2,p:Math.random()*6});
+function scan(){
+  surf=[];
+  D.querySelectorAll('input,select,textarea,button,a,[class*=card],[class*=search],[class*=btn]').forEach(function(el){
+    if(surf.length>40||el.dataset.dz)return;
+    var r=el.getBoundingClientRect();
+    if(r.width<60||r.width>W*.96||r.height<28||r.top<60||r.top>H-4)return;
+    var cs=getComputedStyle(el),m=cs.backgroundColor.match(/[\d.]+/g)||[],al=m.length>3?+m[3]:(m.length?1:0);
+    if(al<.5&&cs.backgroundImage==='none'&&!/INPUT|SELECT|TEXTAREA/.test(el.tagName))return;
+    var hit=D.elementFromPoint(Math.max(1,Math.min(W-2,r.left+r.width/2)),r.top+4);
+    if(!hit||!(el===hit||el.contains(hit)))return;
+    var n=Math.floor(r.width/C)+1,p=piles.get(el);
+    if(!p||p.h.length!==n){p={h:new Array(n).fill(0)};piles.set(el,p)}
+    p.rad=Math.min(parseFloat(cs.borderTopLeftRadius)||0,r.height/2,r.width/2);
+    surf.push(el);
+  });
+}
+setInterval(scan,400);scan();
+function areas(){
+  return surf.map(function(el){var r=el.getBoundingClientRect(),p=piles.get(el);return{el:el,x:r.left,y:r.top,w:r.width,h:p.h,rad:p.rad}});
+}
+// حافة العنصر عند النقطة dx (تتبع الزوايا المدورة)
+function edge(s,dx){
+  var d=s.rad-Math.min(dx,s.w-dx);
+  return d>0?s.y+s.rad-Math.sqrt(Math.max(0,s.rad*s.rad-d*d)):s.y;
+}
+function add(h,i,v){if(i>=0&&i<h.length)h[i]=Math.min(MAX,h[i]+v)}
+function gather(x,y,rad){
+  var got=0;
+  areas().forEach(function(s){
+    for(var i=0;i<s.h.length;i++){
+      var dx=i*C;
+      if(Math.abs(s.x+dx-x)<=rad&&Math.abs(edge(s,dx)-s.h[i]/2-y)<=rad){got+=s.h[i];s.h[i]=0}
+    }
+  });
+  return got;
+}
+function down(x,y){
+  lx=x;ly=sy=y;
+  for(var i=0;i<balls.length;i++){var q=balls[i];if(q.line===undefined&&q.seen!==false&&Math.hypot(x-q.x,y-q.y)<q.r+16){hold=balls.splice(i,1)[0];hold.up=q.rest;q.rest=undefined;q.vx=q.vy=0;q.gone=false;return}}
+  var n=gather(x,y,20);
+  if(n>10)hold={x:x,y:y,r:Math.min(30,10+n/8),vx:0,vy:0,t:0};
+}
+function move(x,y){
+  if(!hold)return;
+  D.body.style.userSelect=D.body.style.webkitUserSelect='none';
+  hold.vx=x-lx;hold.vy=y-ly;hold.x=lx=x;hold.y=ly=y;
+  hold.r=Math.min(30,hold.r+gather(x,y,hold.r)/90);
+  // تختفي بس إذا الإصبع عبر الخط من فوگ لجوه
+  under(areas(),x).some(function(t){
+    var T=Math.max(t.L+2,sy+8);
+    if(sy<=t.L+10&&y-hold.vy<=T&&y>T){hold.gone=true;hold.vy=Math.max(hold.vy,4);balls.push(hold);hold=null;return true}
+  });
+}
+function up(){D.body.style.userSelect=D.body.style.webkitUserSelect='';if(hold){balls.push(hold);hold=null;if(balls.length>8)balls.shift()}}
+addEventListener('touchstart',function(e){if(on)down(e.touches[0].clientX,e.touches[0].clientY)},{passive:true,capture:true});
+addEventListener('touchmove',function(e){if(hold){e.preventDefault();move(e.touches[0].clientX,e.touches[0].clientY)}},{passive:false,capture:true});
+addEventListener('touchend',up,true);addEventListener('touchcancel',up,true);
+addEventListener('pointerdown',function(e){if(on&&e.pointerType==='mouse')down(e.clientX,e.clientY)},true);
+addEventListener('pointermove',function(e){if(e.pointerType==='mouse')move(e.clientX,e.clientY)},true);
+addEventListener('pointerup',function(e){if(e.pointerType==='mouse')up()},true);
+// زر الثلج
+var tg=D.createElement('button');tg.type='button';tg.dataset.dz=1;tg.textContent='\u2744\uFE0E';
+tg.setAttribute('aria-label','تشغيل أو إيقاف الثلج');
+tg.style.cssText='position:fixed;left:12px;bottom:84px;width:40px;height:40px;border:0;border-radius:10px;background:#1b1b1b;color:#fff;font-size:22px;line-height:40px;padding:0;z-index:99991;cursor:pointer';
+function look(){tg.style.opacity=on?1:.45}look();
+tg.onclick=function(){on=!on;hold=null;look();
+  if(on){
+    balls=[];t0=performance.now();
+    piles.forEach(function(p){p.h.fill(0)});
+    flakes.forEach(function(f){f.x=Math.random()*W;f.y=-Math.random()*H*.25});
+  }};
+D.body.appendChild(tg);
+function circle(x,y,r){g.beginPath();g.arc(x,y,r,0,6.2832);g.fill()}
+// كرة مو دائرية تماماً، مثل كرة ثلج معمولة باليد
+function ball(o){
+  if(!o.k)for(o.k=[],i=0;i<9;i++)o.k.push(.9+Math.random()*.2);
+  var q=o.k.map(function(k,j){var t=j/9*6.2832;return[o.x+Math.cos(t)*o.r*k,o.y+Math.sin(t)*o.r*k*.95]});
+  function mid(j){var a=q[j%9],b=q[(j+1)%9];return[(a[0]+b[0])/2,(a[1]+b[1])/2]}
+  g.beginPath();var m=mid(8);g.moveTo(m[0],m[1]);
+  for(var j=0;j<9;j++){m=mid(j);g.quadraticCurveTo(q[j][0],q[j][1],m[0],m[1])}
+  g.fill();
+}
+function under(a,x){
+  return a.filter(function(s){return x>=s.x&&x<=s.x+s.w}).map(function(s){return{s:s,L:edge(s,x-s.x)}});
+}
+// طبقة ملساء متصلة
+function layer(s){
+  var h=s.h,n=h.length,top=[],base=[];
+  for(var i=0;i<n;i++){
+    var dx=Math.min(i*C,s.w),v=(h[Math.max(0,i-1)]+2*h[i]+h[Math.min(n-1,i+1)])/4;
+    v*=Math.min(1,.25+Math.min(dx,s.w-dx)/14);
+    var y=edge(s,dx);
+    top.push([s.x+dx,y-v]);base.push([s.x+dx,y+Math.min(1,v)]);
+  }
+  g.beginPath();g.moveTo(base[0][0],base[0][1]);g.lineTo(top[0][0],top[0][1]);
+  for(i=1;i<n;i++)g.quadraticCurveTo(top[i-1][0],top[i-1][1],(top[i-1][0]+top[i][0])/2,(top[i-1][1]+top[i][1])/2);
+  g.lineTo(top[n-1][0],top[n-1][1]);
+  for(i=n-1;i>=0;i--)g.lineTo(base[i][0],base[i][1]);
+  g.fill();
+}
+function frame(t){
+  requestAnimationFrame(frame);
+  g.clearRect(0,0,W,H);
+  if(!on)return;
+  g.fillStyle='#f4f4f6';g.shadowColor='rgba(60,40,80,.3)';g.shadowBlur=3;
+  var a=areas();
+  flakes.forEach(function(f){
+    var py=f.y;f.y+=.4+f.r*.3;f.x+=Math.sin(t/1200+f.p)*.4;
+    for(var k=0;k<a.length;k++){
+      var s=a[k],i=Math.round((f.x-s.x)/C);
+      if(i<0||i>=s.h.length)continue;
+      var top=edge(s,i*C)-s.h[i];
+      if(py<=top+1&&f.y>=top){for(var j=-3;j<=3;j++)add(s.h,i+j,(4-Math.abs(j))*.25);f.y=-5;f.x=Math.random()*W;break}
+    }
+    if(f.y>H){f.y=-5;f.x=Math.random()*W}
+    circle(f.x,f.y,f.r);
+  });
+  // الطبقة تنمو بهدوء
+  a.forEach(function(s){for(var i=0;i<s.h.length;i++)if(t-t0>3000&&s.h[i]<7)s.h[i]+=.01;layer(s)});
+  balls=balls.filter(function(o){
+    if(o.rest){
+      // قاعدة على الخط وتتحرك ويا العنصر من تمرر الصفحة
+      var on_=a.filter(function(s){return s.el===o.rest})[0];
+      o.seen=!!on_;
+      if(!on_)return true;
+      o.x=on_.x+o.dx;o.y=edge(on_,o.dx)-o.r*.8;
+    }else{
+      var py=o.y;o.vy+=.6;o.x+=o.vx;o.y+=o.vy;o.vx*=.98;
+      if(o.x<o.r||o.x>W-o.r){o.vx*=-.7;o.x=Math.max(o.r,Math.min(W-o.r,o.x))}
+      if(!o.gone&&o.vy>0)under(a,o.x).some(function(t){
+        if(py<=t.L+12&&o.y+o.r*.8>=t.L){o.rest=t.s.el;o.dx=o.x-t.s.x;o.y=t.L-o.r*.8;return true}
+      });
+      if(!o.rest&&o.y-o.r>H)return false;
+    }
+    ball(o);return true;
+  });
+  if(hold)ball(hold);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* زر ونافذة عروض الكرسمس */
+(function(){
+  if(new Date()>=new Date('2027-01-07T00:00:00+03:00'))return;
+  var at=document.querySelector('main .page-title'); if(!at)return;
+  var css=document.createElement('style');
+  css.textContent='.xb{display:block;margin:14px auto 22px;border:0;border-radius:30px;padding:12px 28px;font:800 1rem Cairo,sans-serif;color:#fff;background:linear-gradient(135deg,#a8173d,#d6336c);cursor:pointer;animation:xg 1.4s ease-in-out infinite alternate}'+
+  '@keyframes xg{from{box-shadow:0 0 4px #fff}to{box-shadow:0 0 22px 6px #fff}}@media(prefers-reduced-motion:reduce){.xb{animation:none;box-shadow:0 0 12px #fff}}'+
+  '.xv{position:fixed;inset:0;z-index:9000;background:rgba(60,8,24,.7);display:none;align-items:center;justify-content:center;padding:16px;font-family:Cairo,sans-serif;direction:rtl}'+
+  '.xs{background:#fde8ef;color:#7a0f2e;border-radius:22px;padding:18px;width:100%;max-width:400px;max-height:90vh;overflow:auto;text-align:center}'+
+  '.xs h2{margin:0;font-size:1.3rem}.xs p{margin:6px 0;font-size:.85rem}'+
+  '.xo{background:#fff;border-radius:16px;padding:10px;margin:10px 0}.xo b{display:block}.xp{display:flex;justify-content:center;align-items:flex-end;gap:8px;margin-top:8px}.xp img{width:auto;mix-blend-mode:multiply}.xp .p50{height:78px}.xp .p30{height:64px}.xp .pt{height:44px;margin-inline-start:-4px}.xp{flex-wrap:wrap}.xs button.xm{display:inline-block;margin-inline-start:8px;padding:4px 14px;font-size:.85rem;background:#fff;color:#a8173d;border:2px solid #a8173d}.xi{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}.xi span{background:#fde8ef;border-radius:10px;padding:4px 10px;font-size:.85rem;font-weight:700}.xi em{font-style:normal;font-size:1.05rem;margin-inline-end:5px;unicode-bidi:isolate}.xo strong{display:inline-block;background:#a8173d;color:#fff;border-radius:20px;padding:2px 18px}'+
+  '.xs button{border:0;border-radius:24px;padding:10px 24px;margin:4px;font:700 .95rem Cairo,sans-serif;background:#a8173d;color:#fff;cursor:pointer}.xs button.xc{background:#fff;color:#a8173d}';
+  document.head.appendChild(css);
+  var open=document.createElement('button'); open.type='button'; open.className='xb'; open.textContent='🎁 عروض كرسمس';
+  at.parentNode.insertBefore(open,at);
+  var I50='data:image/jpeg;base64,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',
+      I30='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCACgAEcDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD6pooqG7uktIWlft0HqaBpNuyHzTxwJvlcKvvWRdeJI4jthhL+7HFZtzdy3jl3OT2HYVRkiYq7Vk59j0aWDjvMvyeL7lCSIISPTmnW/jy1DbbyFoh/fQ7h+XWuduhtGD1xWFeSYZiOw/Wlzs6HgqbWiPYrO9tr+AT2syTRnoympq8I0zxfd+GdQWWGXdGT+8iY/K4/z3r2vR9Wttb06G/tW3RSjOO6nuD7itIyueZXoOk/IuUUUVRgFc54gvC9x5IPypx+NdHXE6jIXu5WP98/zrOo7I7MFDmnfsWLQLu56e9JeOkcSADO5vr71SNwUjP0qpPel0VW64yOKyuek6bcrlfUZRkkGubvph5ZP41pX9yNrAnFc3qlwVB9AOKVzpSsjD1KVQhkx8zHgn0rvfgd4gkF1c6TLITHMPNiB/hcdQPqP5V5vqcu5sZ4AxW58LJHh8XaeynAMwU/jx/Wqi9TkxMOaDPpCiiiug8MK4jWEMOozJ0+fP4Hmu3rm/F1i3li9jXOBtkx6djUVFdHXg6nLUs+pzc8m1W56Cs64kACupIBB689alluAFIzzWXc3Q2hTjg1zHuIq6jLuRiK53U5TImAeSK1LubqKx5l3HPPpTBsyZIWm9a7P4VaUZfE9mdvEZMp9to/xxXOpbncMKT2r2X4X+Gzpmntqdwm2e5UBAf4Y/8A65/lVwV2ceKny035ncUUUV0HiBVPU7yKztz5qeZvyoQ9Gq5Wdrlit5Zs24q0QLj346UF07cy5tjzPWoZ4ZpJLeFniJJCryV9veuWvNRdCfNilj/3kIrvm1GNDtlhJA/vL/UVXn1DTnBBgj/76Nc8oeZ9JTnZWcbnms+swkZJP0xVB9YAc+XDLJnsFNeh3NzYHJFtD/Osq4mgbOyCEfRayaa6nTFRf2TM8KXka6nHcahb7oIzuEDHG8+57CvoDRdVttZ0+O7tQRG3y7f7pHavCI7cXc6RFlQMwHAxXufh3RIvD+lRWEUhk25ZnIxuJ68VpQb1PKzaFNJNbmlRRRXSeIISFBJOAOc1zep61JOWihOyLp7tWtrkpi02Ur1OFrjRJub5jUtnbhKKleTGsuWIO3n1qvc6csinCRn6MK14baGRck802e1iUcNUNHoKpZ6HH3elMSdsP5GsubTbgZxGwrr7gqpIFUZpAa55wR306rOWitbiKZXK42nOTXonhPxxNJcJY6o4dXIWOY9VPofUe9cnc/NWYSwnULnrWSqezejLr4eOIjaSPfaKp6NcNdaTaTPy7wqWPqcUV6Sdz5GSs7EPiH/kGP8A7wrjH612fiH/AJBj/wC8v864xzzUSPTwPwMTznXgGopblyMbjSt0qCWsZM9CMUVppW9apyOTVmWq7qfQ+tc02zrgkVJWJqOKMeYDUrjmkiHz1zrc6L2R7D4fGNEsR/0xX+VFLoYxo9kP+mK/yor2Y7I+LqfExniD/kFyfUfzrlfKiNiJnTLCbYSDg4xmuq8Qf8guX6j+dcu//IJ/7b/+y0pHbhX7nzGR6YZrtYRJtR03o5HUVTNiz20lz5qiONtpyDmt61wJ9PiPDrC5I9AelZMTl9Ku7fbgeYp3npnI4rKSR1Qqzv8Ad+djJubSRY1mXEkTnAZfX0+tMnBkgKIoBjQB8ex7/jV/UN1hZCwdT5hfzGPb8PWqdrILd1WSQYlGCpz36f596waV7HWpScObtt5mVtUklycAZ46k07YqiMgYZufwqR7ZluzAezdfamOd8zOPuZ2r9KwirHVKV2rPzPXNG40mz/64p/Kil0gY0q0/64p/IUV6i2Pkp/EyLXuNLl+o/nXGrI8TZRiv412Wvf8AILm/D+Yri2pSPRwSvFkkV5Lb3BuQQ8nPL5Oc1Cb0izltvKXEjbi2TnNI3Sq71lI7lCLYXd99pgijmiy0QwH3ckelUJgJ5DISqZJO3PTFSyd6qyHk1zzfc6acVHYdPdmWRmLKGK4yq9qrB87Rzx601zTQeRWV22bKnGK0PZNK40u0/wCuKf8AoIopumMP7MtP+uKf+giivTWx8jP4mM17/kFzfh/MVxTV2uuc6XOB6D+YriX4pSPRwPwsY54qs55qZjVaRqzkejEhkNVJTU8jVUlbNYSR0wImPNMZsc0pNRyNgVlY26HrWn3QXT7UZ6Qp/wCgiiuctr6RbeJfRFH6UV3pnyMoas7mWNZo3jcZVgQa4XU7OTT7ho5Blc5VuxFd4elUr6wgv4jHOm4diOCKpmmGrezlrscAzg96ryEV0N74MuMlrO7Rl/uzDB/Mf4Vj3HhnXIicWQlHrHKD/PFYtvsexTr0pbSMuU1VkNX5NE1sf8wi6P4r/jUJ0DxDJwmksvu7gVk3fodUalNfaX3lAimQNFLdKjN8qnLe/tWongXxDeHE7w26+inJra0v4cpbENPM0jD8BSUJN7GVfG0oxai7sht7hphhVzRXW22gwwKAqjiiulI8F1Fc/9k=';
+  function pics(q,src,c,alt){var h='';for(var i=0;i<q;i++)h+='<img class="'+c+'" src="'+src+'" alt="'+alt+'">';return h;}
+  var IT='data:image/jpeg;base64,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';
+  function chip(q,l){return q?'<span><em>'+q+'×</em>'+l+'</span>':'';}
+  function offer(n,a,b,t,pr){return '<div class="xo"><b>'+n+'</b><div class="xp">'+pics(a,I50,'p50','عطر 50 مل')+pics(b,I30,'p30','عطر 30 مل')+pics(t,IT,'pt','تيستر')+'</div><div class="xi">'+chip(a,'عطر 50 مل')+chip(b,'عطر 30 مل')+chip(t,'تيستر هدية')+'</div><strong>'+pr+' د.ع</strong><button type="button" class="xm" data-pk="'+a+','+b+'">كوّن بكجك 🎁</button></div>';}
+  var v=document.createElement('div'); v.className='xv'; v.setAttribute('role','dialog'); v.setAttribute('aria-label','عروض كرسمس');
+  v.innerHTML='<div class="xs"><h2>🎄 عروض كرسمس من DIRAZ</h2><p>لفترة محدودة، لحد 6 كانون الثاني ✨</p>'+
+    offer('بكج كرسمس الفاخر',1,2,5,'55,000')+
+    offer('بكج كرسمس 3 عطور',0,3,3,'40,000')+
+    offer('بكج كرسمس الثنائي',0,2,4,'30,000')+
+    '<p>اختار عطورك بهاي الأحجام وضيفها للسلة، وسعر البكج ينحسب وحده.</p><button type="button" data-dz="1">تسوّق هسه</button><button type="button" data-dz="1" class="xc">إغلاق</button></div>';
+  document.body.appendChild(v);
+  open.onclick=function(){v.style.display='flex';};
+  v.onclick=function(e){ if(e.target===v||e.target.tagName==='BUTTON') v.style.display='none'; };
+})();
+</script>
+<script>
+/* صفحة "كوّن بكجك": تشتغل على نفس السلة، فسعر البكج والحساب والطلب مثل ما هم */
+(function(){
+  var PK={'0,2':['بكج كرسمس الثنائي',0,2],'0,3':['بكج كرسمس 3 عطور',0,3],'1,2':['بكج كرسمس الفاخر',1,2]};
+  var cur,sec='women',q='';
+  var css=document.createElement('style');
+  css.textContent='#pkb{position:fixed;inset:0;z-index:900;display:none;overflow:auto;background:linear-gradient(160deg,#6d0f28,#a8173d);font-family:Cairo,sans-serif;direction:rtl;color:#fff;padding-bottom:110px}'+
+  '#pkb button{font-family:inherit;cursor:pointer;border:0;border-radius:20px;font-weight:700}'+
+  '.pkh{position:sticky;top:0;background:#6d0f28;padding:12px;text-align:center;z-index:2}.pkh h2{margin:0;font-size:1.1rem}'+
+  '.pkx{position:absolute;left:10px;top:10px;background:#fff;color:#a8173d;padding:4px 12px}'+
+  '.pks{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}'+
+  '.pks button,.pks span{width:92px;min-height:54px;border-radius:12px;border:2px dashed #ffc2d4;background:transparent;color:#fff;font-size:.72rem;padding:4px;display:flex;align-items:center;justify-content:center;text-align:center}'+
+  '.pks button{border-style:solid;background:#fff;color:#7a0f2e}'+
+  '#pkq{width:100%;max-width:420px;box-sizing:border-box;border:0;border-radius:24px;padding:10px 16px;font:600 .95rem Cairo,sans-serif}'+
+  '.pkt{margin-top:8px}.pkt button{padding:5px 22px;margin:0 3px;background:transparent;color:#fff;border:1px solid #fff!important}.pkt button.on{background:#fff;color:#a8173d}'+
+  '.pkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:12px;max-width:760px;margin:auto}'+
+  '.pkc{background:#fff;color:#7a0f2e;border-radius:16px;padding:8px;text-align:center}.pkc img{width:100%;height:110px;object-fit:contain}.pkc b{display:block;font-size:.85rem;margin-bottom:6px}'+
+  '.pkc button{background:#a8173d;color:#fff;padding:5px 10px;margin:2px;font-size:.8rem}'+
+  '.pkf{position:fixed;bottom:0;left:0;right:0;background:#6d0f28;padding:10px;text-align:center}.pkf button{background:#fff;color:#a8173d;padding:9px 28px;margin-top:6px}.pkf button:disabled{opacity:.45}'+
+  '#pkm{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:20px}#pkm div{background:#fff;color:#7a0f2e;border-radius:18px;padding:18px;max-width:320px;text-align:center}#pkm button{padding:8px 18px;margin:4px;background:#a8173d;color:#fff}';
+  document.head.appendChild(css);
+  var el=document.createElement('div'); el.id='pkb';
+  el.innerHTML='<div class="pkh"><button type="button" class="pkx">رجوع</button><h2></h2><div class="pks"></div><input id="pkq" type="search" placeholder="ابحث عن عطر..."><div class="pkt"><button type="button" data-s="women">نسائي</button><button type="button" data-s="men">رجالي</button></div></div><div class="pkg"></div><div class="pkf"><div></div><button type="button">كمّل الطلب</button></div><div id="pkm"><div><p></p><button type="button">لا، رجوع</button><button type="button">إي، أضيف</button></div></div>';
+  document.body.appendChild(el);
+  function $(s){return el.querySelector(s);}
+  function count(sz){return cart.reduce(function(n,i){return n+(cartSize(i)===sz?i.qty:0);},0);}
+  function need(sz){return sz==='50ml'?cur[1]:cur[2];}
+  function slots(){
+    var box=$('.pks'); box.innerHTML='';
+    var left=[];
+    ['50ml','30ml'].forEach(function(sz){
+      var label=sz==='50ml'?'50 مل':'30 مل', n=0;
+      cart.forEach(function(i){ if(cartSize(i)!==sz)return; for(var k=0;k<i.qty;k++){ n++;
+        var b=document.createElement('button'); b.type='button'; b.textContent=i.name+' ('+label+') ✕';
+        b.onclick=function(){changeQty(i.idx,sz,-1);draw();}; box.appendChild(b);} });
+      for(var k=n;k<need(sz);k++){var e=document.createElement('span'); e.textContent='＋ عطر '+label; box.appendChild(e);}
+      if(n<need(sz))left.push((need(sz)-n)+' عطر '+label);
+    });
+    var k=xmasPack(), ok=k&&k.name===cur[0];
+    var over=count('50ml')>cur[1]||count('30ml')>cur[2];
+    $('.pkf div').textContent=ok?'✅ اكتمل البكج: '+k.price.toLocaleString('en-US')+' دينار + '+k.testers+' تيسترات هدية':over?'⚠️ السلة تخالف شروط العرض، شيل الزايد حتى يرجع سعر البكج':'باقيلك: '+left.join(' + ');
+    $('.pkf button').disabled=!cart.length;
+  }
+  function cards(){
+    var g=$('.pkg'); g.innerHTML='';
+    loadPerfumes().forEach(function(p,idx){
+      if(p.badge==='soldout'||!perfumeSections(p).includes(sec))return;
+      if(q&&!normAr([p.name,p.nameEn,p.type].join(' ')).includes(q))return;
+      var c=document.createElement('div'); c.className='pkc';
+      if(p.image){var im=document.createElement('img'); im.src=p.image; im.alt=p.name||''; im.loading='lazy'; c.appendChild(im);}
+      var t=document.createElement('b'); t.textContent=p.name||p.nameEn||''; c.appendChild(t);
+      ['50ml','30ml'].forEach(function(sz){
+        if(!need(sz))return;
+        var b=document.createElement('button'); b.type='button'; b.textContent='+ '+parseInt(sz,10)+' مل';
+        b.onclick=function(){
+          if(count(sz)<need(sz))return add(idx,sz);
+          ask('هل أنت متأكد من الإضافة؟ راح تخالف شروط العرض، وسعر البكج ما ينطبق.',function(){add(idx,sz);});
+        };
+        c.appendChild(b);
+      });
+      g.appendChild(c);
+    });
+    if(!g.children.length)g.textContent='لا توجد نتائج 🌸';
+  }
+  function add(idx,sz){
+    var p=loadPerfumes()[idx], it=findItem(idx,sz);
+    if(it)it.qty++; else cart.push({idx:idx,name:p.name,price:sizePrices(p,sz).price,currency:p.currency||'دينار',qty:1,size:sz});
+    saveCart(); updateCartUI(); renderCards(); draw();
+  }
+  function ask(msg,yes){
+    var m=$('#pkm'), b=m.querySelectorAll('button'); m.querySelector('p').textContent=msg; m.style.display='flex';
+    b[0].onclick=function(){m.style.display='none';};
+    b[1].onclick=function(){m.style.display='none';yes();};
+  }
+  function draw(){
+    $('h2').textContent=cur[0];
+    el.querySelectorAll('.pkt button').forEach(function(b){b.className=b.dataset.s===sec?'on':'';});
+    slots();
+  }
+  function setSec(s){
+    if(sections[s]===false){showToast('هذا القسم قريباً');return;}
+    sec=s; openSection(s); /* حتى يظهر مساعد Diraz AI */
+    draw(); cards();
+  }
+  function close(){el.style.display='none';document.body.style.overflow='';}
+  document.addEventListener('click',function(e){
+    var k=e.target.getAttribute&&e.target.getAttribute('data-pk'); if(!k)return;
+    cur=PK[k]; q=''; $('#pkq').value=''; el.style.display='block'; document.body.style.overflow='hidden';
+    draw(); setSec(sections.women!==false?'women':'men');
+    if(count('50ml')>cur[1]||count('30ml')>cur[2]) ask('سلتك بيها عطور ما تناسب هذا البكج. تريد أفرغها وتبدأ من جديد؟',function(){cart=[];saveCart();updateCartUI();renderCards();draw();});
+  });
+  $('.pkx').onclick=close;
+  $('#pkq').oninput=function(){q=normAr(this.value);cards();};
+  el.querySelectorAll('.pkt button').forEach(function(b){b.onclick=function(){setSec(b.dataset.s);};});
+  $('.pkf button').onclick=function(){close();openCart();};
 })();
 </script>
 </body>
