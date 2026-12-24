@@ -2050,6 +2050,7 @@ function dzAdHtml(a){
 <div id="dzSupport" role="dialog" aria-label="الدعم">
   <div class="dzsp-head">
     <div class="t">💬 الدعم<small>نرد عليك بأقرب وقت</small></div>
+    <button type="button" id="dzspClose" onclick="dzSupportEndTicket()" style="display:none;background:#e53935;color:#fff;border:0;border-radius:20px;padding:4px 12px;font:700 .75rem Cairo,sans-serif;cursor:pointer">🔒 غلق التذكرة</button>
     <button type="button" class="dzsp-x" onclick="dzSupportClose()" aria-label="إغلاق">✕</button>
   </div>
   <div class="dzsp-msgs" id="dzspMsgs"></div>
@@ -2073,7 +2074,8 @@ function dzAdHtml(a){
   var K = window.DIRAZ_SUPABASE_KEY || 'sb_publishable_z6JJkrQMzlmQV-iRwgCt1g__zvXXZk6';
   var CHAT_KEY='diraz_support_chat';
   var $=function(id){return document.getElementById(id);};
-  var msgs=[], timer=null, sending=false, opened=false, lastUnread=-1;
+  var msgs=[], timer=null, sending=false, opened=false, lastUnread=-1, closed=false;
+  function ticks(m){ var c=m.read?'#1e88e5':'#000'; return '<span style="display:inline-block;background:#fff;color:'+c+';border-radius:8px;padding:0 5px;margin-inline-start:6px;font-weight:900;letter-spacing:-3px;direction:ltr">'+(m.read||m.delivered?'✓✓':'✓')+'&nbsp;</span>'; }
 
   /* ── الإشعارات ── */
   function notifSupported(){ return 'Notification' in window; }
@@ -2121,8 +2123,9 @@ function dzAdHtml(a){
     box.innerHTML=welcome+msgs.map(function(m){
       return m.sender==='admin'
         ? '<div class="dzsp-m ad"><b>فريق الدعم</b>'+esc(m.body)+'<small>'+hm(m.at)+'</small></div>'
-        : '<div class="dzsp-m me">'+esc(m.body)+'<small>'+hm(m.at)+'</small></div>';
-    }).join('');
+        : '<div class="dzsp-m me">'+esc(m.body)+'<small>'+hm(m.at)+ticks(m)+'</small></div>';
+    }).join('')+(closed?'<div class="dzsp-m ad">🔒 التذكرة مغلقة. إذا ترسل رسالة تنفتح من جديد.</div>':'');
+    $('dzspClose').style.display=(msgs.length && !closed)?'inline-block':'none';
     if(nearBottom||opened) box.scrollTop=box.scrollHeight;
   }
   function showUi(){
@@ -2146,10 +2149,9 @@ function dzAdHtml(a){
     var id=chatId(false); if(!id) return Promise.resolve();
     return rpc('support_fetch',{p_chat:id,p_after:0,p_mark:!!mark}).then(function(rows){
       if(!Array.isArray(rows)) return;
-      var wasClosed = msgs.length>0 && rows.length===0; // الأدمن غلق التذكرة فانمسحت المحادثة
       msgs = rows;
       render();
-      if(wasClosed) err('🔒 تم غلق التذكرة، تكدر تبدأ محادثة جديدة');
+      return rpc('support_is_closed',{p_chat:id}).then(function(c){ if(closed!==(c===true)){ closed=(c===true); render(); } });
     }).catch(function(){});
   }
   function checkUnread(){
@@ -2157,7 +2159,7 @@ function dzAdHtml(a){
     if(document.hidden && notifPerm()!=='granted') return;
     rpc('support_unread',{p_chat:id}).then(function(n){
       n=Number(n)||0;
-      if(lastUnread>=0 && n>lastUnread) pushLocal('💬 فريق الدعم','وصلك ردّ جديد على رسالتك، اضغط لقراءته.');
+      if(lastUnread>=0 && n>lastUnread) pushLocal('💬 فريق الدعم','ردّ الدعم عليك، ادخل للموقع وشوف الرسالة.');
       lastUnread=n; setDot(n);
     }).catch(function(){});
   }
@@ -2194,6 +2196,11 @@ function dzAdHtml(a){
     try{ Promise.resolve(Notification.requestPermission(afterNotif)).then(afterNotif); }
     catch(e){ afterNotif(); }
   };
+  window.dzSupportEndTicket=function(){
+    var id=chatId(false); if(!id) return;
+    rpc('support_close',{p_chat:id}).then(function(){ closed=true; render(); })
+      .catch(function(){ err('ما انغلقت التذكرة، جرّب مرة ثانية'); });
+  };
   window.dzSupportSend=function(){
     if(sending) return;
     if(registered() && !notifOk()){ showUi(); render(); return; }
@@ -2203,7 +2210,8 @@ function dzAdHtml(a){
     var c=customer(), id=chatId(true);
     sending=true; $('dzspSend').disabled=true;
     rpc('support_send',{p_chat:id,p_name:myName(),p_phone:myPhone(),p_body:body}).then(function(){
-      inp.value=''; inp.style.height='auto';
+      inp.value=''; inp.style.height='auto'; closed=false;
+      try{ if(notifPerm()==='granted' && window.DirazPush && typeof DirazPush.subscribe==='function') DirazPush.subscribe(); }catch(e){}
       return poll(false);
     }).catch(function(e){
       err(/rate/i.test(String(e.message)) ? 'ارسلت رسائل كثيرة، انتظر شوية وجرّب' : /register/i.test(String(e.message)) ? 'سجّل بياناتك أول حتى تستخدم الدعم' : 'ما انرسلت الرسالة، جرّب مرة ثانية');

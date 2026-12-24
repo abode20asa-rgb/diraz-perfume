@@ -454,7 +454,7 @@ textarea{resize:vertical;min-height:80px}
       <div class="sp-wrap">
         <div class="sp-list" id="spList"><div class="no-items">...</div></div>
         <div class="sp-thread" id="spThread">
-          <div class="sp-th-head"><div id="spWho">اختر محادثة من القائمة</div><button type="button" class="sp-del" id="spDel" style="display:none" onclick="spClose()">🔒 غلق التذكرة</button></div>
+          <div class="sp-th-head"><div id="spWho">اختر محادثة من القائمة</div><button type="button" class="sp-del" id="spDel" style="display:none" onclick="spToggle()">🔒 غلق التذكرة</button></div>
           <div class="sp-msgs" id="spMsgs"></div>
           <div class="sp-form"><textarea id="spIn" rows="1" maxlength="1000" placeholder="اكتب ردك هنا..." disabled></textarea><button type="button" class="btn-save" id="spSendBtn" onclick="spSend()" disabled>إرسال</button></div>
         </div>
@@ -1507,6 +1507,7 @@ function renderList(){
 <script>
 // ══ الدعم (محادثات الزبائن) ══
 var spChats = [], spCur = null, spPrevTotal = null, spTimer = null;
+function spTicks(m){ var c=m.read?'#1e88e5':'#000'; return '<span style="display:inline-block;background:#fff;color:'+c+';border-radius:8px;padding:0 5px;margin-inline-start:6px;font-weight:900;letter-spacing:-3px;direction:ltr">'+(m.read||m.delivered?'✓✓':'✓')+'&nbsp;</span>'; }
 function spEsc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function spTime(at){ try{ return new Date(at).toLocaleString('ar-IQ',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'}); }catch(e){ return ''; } }
 function spFail(e){
@@ -1524,12 +1525,13 @@ async function spLoadChats(){
     tb.textContent = total; tb.style.display = total ? 'inline-block' : 'none';
     if(spPrevTotal !== null && total > spPrevTotal) showToast('💬 رسالة جديدة بالدعم');
     spPrevTotal = total;
+    spBtn();
     var box = document.getElementById('spList');
     if(!spChats.length){ box.innerHTML = '<div class="no-items">ما كو محادثات بعد</div>'; return; }
     box.innerHTML = spChats.map(function(c){
       var un = Number(c.unread)||0;
       return '<button type="button" class="sp-chat'+(c.chat_id===spCur?' act':'')+'" data-id="'+spEsc(c.chat_id)+'">'+
-        '<div class="n"><span>'+(un?'🔴 ':'')+spEsc(c.name||'زائر')+'</span>'+(un?'<span class="sp-un">'+un+'</span>':'')+'</div>'+
+        '<div class="n"><span>'+(c.closed?'🔒 ':'')+(un?'🔴 ':'')+spEsc(c.name||'زائر')+'</span>'+(un?'<span class="sp-un">'+un+'</span>':'')+'</div>'+
         '<div class="l">'+(c.last_sender==='admin'?'أنت: ':'')+spEsc(c.last_body)+'</div></button>';
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('.sp-chat'), function(b){ b.onclick = function(){ spOpen(b.getAttribute('data-id')); }; });
@@ -1552,7 +1554,7 @@ async function spLoadThread(scroll){
     var box = document.getElementById('spMsgs');
     var near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
     box.innerHTML = rows.map(function(m){
-      return '<div class="sp-m '+(m.sender==='admin'?'a':'u')+'">'+spEsc(m.body)+'<small>'+spTime(m.at)+'</small></div>';
+      return '<div class="sp-m '+(m.sender==='admin'?'a':'u')+'">'+spEsc(m.body)+'<small>'+spTime(m.at)+(m.sender==='admin'?spTicks(m):'')+'</small></div>';
     }).join('') || '<div class="no-items">ما كو رسائل</div>';
     if(scroll || near) box.scrollTop = box.scrollHeight;
   }catch(e){ spFail(e); }
@@ -1568,17 +1570,19 @@ async function spSend(){
   }catch(e){ showToast('❌ فشل إرسال الرد'); }
   finally{ b.disabled = false; }
 }
-async function spClose(){ // غلق التذكرة: تنمسح كل رسائل هذا الشخص
+function spIsClosed(){ return spChats.some(function(c){ return c.chat_id===spCur && c.closed; }); }
+function spBtn(){
+  var b = document.getElementById('spDel'), c = spIsClosed();
+  b.textContent = c ? '🔓 فتح التذكرة' : '🔒 غلق التذكرة';
+  b.style.background = c ? '#2e7d32' : '';
+}
+async function spToggle(){ // غلق أو فتح، والرسائل تبقى محفوظة
   if(!spCur) return;
+  var close = !spIsClosed();
   try{
-    await DirazCloud.rpc('support_admin_delete', {p_chat: spCur});
-    spCur = null;
-    document.getElementById('spMsgs').innerHTML = '';
-    document.getElementById('spWho').textContent = 'اختر محادثة من القائمة';
-    document.getElementById('spDel').style.display = 'none';
-    document.getElementById('spIn').disabled = true; document.getElementById('spSendBtn').disabled = true;
-    showToast('🔒 تم غلق التذكرة'); spLoadChats();
-  }catch(e){ showToast('❌ فشل غلق التذكرة'); }
+    await DirazCloud.rpc('support_admin_set_closed', {p_chat: spCur, p_closed: close});
+    showToast(close ? '🔒 تم غلق التذكرة' : '🔓 انفتحت التذكرة'); await spLoadChats();
+  }catch(e){ showToast('❌ ما تغيرت حالة التذكرة'); }
 }
 function spStart(){
   spLoadChats();
