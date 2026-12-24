@@ -433,15 +433,15 @@ textarea{resize:vertical;min-height:80px}
     </div>
     <div id="githubInstr" class="github-instr"></div>
     <!-- إغلاق الأقسام -->
-    <div id="secPerfumesBar" class="site-status-bar on">
-      <div class="status-info"><h3 id="secPerfumesTitle">قسم العطور: مفتوح</h3><p id="secPerfumesDesc">الزبائن يشوفون العطور ويطلبون منها</p></div>
-      <div class="toggle-wrap"><span class="toggle-label" id="secPerfumesLabel">مفتوح</span>
-        <label class="switch"><input type="checkbox" id="secPerfumes" onchange="toggleSection()" checked><span class="slider-sw"></span></label></div>
+    <div id="secMenBar" class="site-status-bar on">
+      <div class="status-info"><h3 id="secMenTitle">قسم الرجالي: مفتوح</h3><p id="secMenDesc">الزبائن يشوفون عطور الرجال ويطلبون منها</p></div>
+      <div class="toggle-wrap"><span class="toggle-label" id="secMenLabel">مفتوح</span>
+        <label class="switch"><input type="checkbox" id="secMen" onchange="toggleSection()" checked><span class="slider-sw"></span></label></div>
     </div>
-    <div id="secTestersBar" class="site-status-bar on">
-      <div class="status-info"><h3 id="secTestersTitle">قسم التيسترات: مفتوح</h3><p id="secTestersDesc">الزبائن يشوفون التيسترات ويطلبون منها</p></div>
-      <div class="toggle-wrap"><span class="toggle-label" id="secTestersLabel">مفتوح</span>
-        <label class="switch"><input type="checkbox" id="secTesters" onchange="toggleSection()" checked><span class="slider-sw"></span></label></div>
+    <div id="secWomenBar" class="site-status-bar on">
+      <div class="status-info"><h3 id="secWomenTitle">قسم النسائي: مفتوح</h3><p id="secWomenDesc">الزبائن يشوفون عطور النساء ويطلبون منها</p></div>
+      <div class="toggle-wrap"><span class="toggle-label" id="secWomenLabel">مفتوح</span>
+        <label class="switch"><input type="checkbox" id="secWomen" onchange="toggleSection()" checked><span class="slider-sw"></span></label></div>
     </div>
 
     <!-- إحصائيات -->
@@ -520,7 +520,7 @@ textarea{resize:vertical;min-height:80px}
               <div class="g"><label>مكان الإعلان</label>
                 <select data-k="slot" onchange="adsSet(this)"><option value="top">أعلى صفحة العطور</option><option value="between">بين العطور</option><option value="bottom">أسفل الصفحة (بعد العطور)</option></select></div>
               <div class="g"><label>يظهر في قسم</label>
-                <select data-k="sec" onchange="adsSet(this)"><option value="all">كل الأقسام</option><option value="perfumes">العطور فقط</option><option value="testers">التيسترات فقط</option></select></div>
+                <select data-k="sec" onchange="adsSet(this)"><option value="all">كل الأقسام</option><option value="men">رجالي فقط</option><option value="women">نسائي فقط</option></select></div>
             </div>
             <div class="g" id="adGBetween"><label>يظهر بعد العطر رقم</label><input type="number" min="1" max="50" data-k="after" data-n="1" oninput="adsSet(this)"><div class="hint">مثلاً 2 = بين العطر الثاني والثالث. تكدر تضيف أكثر من إعلان بأرقام مختلفة.</div></div>
             <div class="sec">🖼️ شكل الصورة</div>
@@ -1859,8 +1859,7 @@ function extRenderLog(){
 
 // ══ أقسام الموقع (رجالي / نسائي) ══
 function updateSectionBars(s){
-  if(s.perfumes===undefined) s={perfumes:s.men!==false||s.women!==false, testers:s.testers!==false};
-  [['Perfumes','perfumes','','العطور'],['Testers','testers','','التيسترات']].forEach(function(x){
+  [['Men','men','','الرجالي'],['Women','women','','النسائي']].forEach(function(x){
     var open = s[x[1]] !== false;
     document.getElementById('sec'+x[0]).checked = open;
     document.getElementById('sec'+x[0]+'Bar').className = 'site-status-bar ' + (open ? 'on' : 'off');
@@ -1870,11 +1869,11 @@ function updateSectionBars(s){
   });
 }
 function initSections(){
-  DirazCloud.rpc('site_sections').then(function(r){ updateSectionBars(r && typeof r==='object' ? r : {perfumes:true,testers:true}); })
-    .catch(function(){ updateSectionBars({perfumes:true,testers:true}); });
+  DirazCloud.rpc('site_sections').then(function(r){ updateSectionBars(r && typeof r==='object' ? r : {men:true,women:true}); })
+    .catch(function(){ updateSectionBars({men:true,women:true}); });
 }
 async function toggleSection(){
-  var s = { perfumes: document.getElementById('secPerfumes').checked, testers: document.getElementById('secTesters').checked };
+  var s = { men: document.getElementById('secMen').checked, women: document.getElementById('secWomen').checked };
   try{
     await DirazCloud.upsert('site_config',[{key:'sections', value:s}]);
     updateSectionBars(s);
@@ -2453,7 +2452,7 @@ function dzAdHtml(a){
   function $(i){ return document.getElementById(i); }
   function E(t){ return dzAdEsc(t); }
   function toast(m){ try{ showToast(m); }catch(e){ alert(m); } }
-  var SLOT={top:'أعلى صفحة العطور',between:'بين العطور',bottom:'أسفل الصفحة'}, SEC={all:'كل الأقسام',perfumes:'العطور فقط',testers:'التيسترات فقط',men:'العطور فقط',women:'العطور فقط'};
+  var SLOT={top:'أعلى صفحة العطور',between:'بين العطور',bottom:'أسفل الصفحة'}, SEC={all:'كل الأقسام',men:'رجالي فقط',women:'نسائي فقط'};
   function def(){ return {id:Date.now().toString(36),slot:'top',after:2,sec:'all',mode:'natural',h:220,zoom:1,x:50,y:50,radius:18,gap:12,title:'',sub:'',btn:'',link:'',pos:'bot',al:'c',color:'white',shade:0,active:true,image:''}; }
   function saveLocal(){ try{ localStorage.setItem(KEY,JSON.stringify(arr)); return true; }catch(e){ return false; } }
   async function persist(){
