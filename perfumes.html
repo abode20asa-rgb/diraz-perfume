@@ -618,6 +618,11 @@ body.sec-men .card-name-ar,body.sec-men .card-desc{text-shadow:0 1px 5px rgba(26
     <p id="popIntro">اكتب اسمك الأول ورقم هاتفك لإتمام الطلب<br><small>الرقم يُسجَّل مرة وحدة فقط</small></p>
     <input type="text" id="popName"  class="popup-input" placeholder="الاسم الأول فقط *">
     <input type="tel" id="popPhone" class="popup-input" placeholder="رقم الهاتف *" maxlength="11" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)">
+    <div id="popOtpBlock" style="display:none;margin:8px 0;text-align:center">
+      <input type="tel" id="popOtpCode" class="popup-input" placeholder="رمز التحقق من واتساب *" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)">
+      <small id="popOtpHint" style="display:block;color:#fff;line-height:1.6">أرسلنا رمز تحقق إلى رقم واتسابك.</small>
+      <button type="button" id="popOtpResend" class="popup-back" style="display:none" onclick="resendCustomerOtp()">إعادة إرسال الرمز</button>
+    </div>
     <div class="addr-block" id="popAddrBlock" style="display:none">
       <div class="addr-hint" id="popAddrHint">📍 عنوان التوصيل — يُحفظ مرة وحدة لكل طلباتك</div>
       <select id="popProvince" class="popup-input"></select>
@@ -1053,6 +1058,11 @@ async function saveCustomer(){
       return;
     }
   }
+  // الحساب الجديد يحتاج رمز واتساب واحد قبل حفظه في السحابة.
+  if(phoneDigits!==oldDigits && window.DirazCloud){
+    const verified=await ensureNewCustomerOtp(phoneDigits);
+    if(!verified) return;
+  }
   else if(oldDigits && window.DirazCloud){
     // يعدّل حسابه الحالي: نتأكد أنه ما انحذف، وإلا ما نعيد حفظ بياناته القديمة
     if(!(await verifyCustomer())) return;
@@ -1077,6 +1087,58 @@ async function saveCustomer(){
   if(fromCart) showToast('✅ تم حفظ عنوانك — اضغط متابعة');
   else if(claimed) showWelcome('♻️ رجع حسابك','أهلاً بيك مرة ثانية، تصفّح الموقع وشاهد عطورك المفضلة 🌸');
   else if(!oldDigits) showWelcome('🎉 تم إنشاء حسابك بنجاح','تصفّح الموقع وشاهد العطور، أحلى الروائح بانتظارك 🌸');
+}
+
+const OTP_SENT_KEY='diraz_otp_sent_phone';
+const OTP_SENT_AT_KEY='diraz_otp_sent_at';
+const OTP_VERIFIED_KEY='diraz_otp_verified_phone';
+const OTP_VERIFIED_AT_KEY='diraz_otp_verified_at';
+function showOtpError(message){
+  const e=document.getElementById('popError'); if(e){e.textContent=message;e.style.display='block';setTimeout(()=>e.style.display='none',4000);}
+}
+async function ensureNewCustomerOtp(phone){
+  const block=document.getElementById('popOtpBlock'), codeEl=document.getElementById('popOtpCode');
+  const sentPhone=localStorage.getItem(OTP_SENT_KEY)||'', sentAt=Number(localStorage.getItem(OTP_SENT_AT_KEY)||0);
+  const verifiedPhone=localStorage.getItem(OTP_VERIFIED_KEY)||'', verifiedAt=Number(localStorage.getItem(OTP_VERIFIED_AT_KEY)||0);
+  if(verifiedPhone===phone && Date.now()-verifiedAt<25*60*1000) return true;
+  if(block) block.style.display='block';
+  let enabled=false;
+  try{ enabled=await DirazCloud.rpc('otp_is_enabled',{}); }catch(e){ showOtpError('❗ خدمة التحقق غير مهيأة. تواصل مع صاحب الموقع.'); return false; }
+  if(enabled!==true){ showOtpError('❗ التحقق من واتساب متوقف من إعدادات الموقع.'); return false; }
+  if(sentPhone!==phone || Date.now()-sentAt>5*60*1000){
+    const button=document.querySelector('#customerPopup .popup-btn');
+    if(button){button.disabled=true;button.textContent='جاري إرسال رمز واتساب...';}
+    try{
+      const r=await fetch(window.DIRAZ_SUPABASE_URL+'/functions/v1/send-code',{method:'POST',headers:{apikey:window.DIRAZ_SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(d.error||'send_failed');
+      localStorage.setItem(OTP_SENT_KEY,phone);localStorage.setItem(OTP_SENT_AT_KEY,String(Date.now()));
+      const hint=document.getElementById('popOtpHint');if(hint)hint.textContent='أرسلنا رمز تحقق إلى واتسابك. اكتبه هنا ثم اضغط متابعة.';
+    }catch(e){ showOtpError('❗ ما كدرنا نرسل رمز واتساب. جرّب بعد شوي.'); if(button){button.disabled=false;button.textContent=button.dataset.t||'متابعة ←';} return false; }
+    if(button){button.disabled=false;button.textContent=button.dataset.t||'متابعة ←';}
+    showOtpError('📲 أرسلنا رمز التحقق إلى واتسابك. اكتبه ثم اضغط متابعة.');
+    return false;
+  }
+  const code=String(codeEl?.value||'').replace(/\D/g,'');
+  if(!/^\d{6}$/.test(code)){ showOtpError('❗ اكتب رمز التحقق المكوّن من 6 أرقام.'); return false; }
+  const button=document.querySelector('#customerPopup .popup-btn');
+  if(button){button.disabled=true;button.dataset.t=button.textContent;button.textContent='جاري التحقق...';}
+  try{
+    const r=await fetch(window.DIRAZ_SUPABASE_URL+'/functions/v1/verify-code',{method:'POST',headers:{apikey:window.DIRAZ_SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({phone,code})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||d.ok!==true) throw new Error(d.error||'invalid');
+    localStorage.setItem(OTP_VERIFIED_KEY,phone);localStorage.setItem(OTP_VERIFIED_AT_KEY,String(Date.now()));
+    localStorage.removeItem(OTP_SENT_KEY);localStorage.removeItem(OTP_SENT_AT_KEY);
+    if(codeEl) codeEl.value='';
+    return true;
+  }catch(e){showOtpError('❗ الرمز غير صحيح أو انتهت صلاحيته. تأكد منه أو أعد إرساله.');return false;}
+  finally{if(button){button.disabled=false;button.textContent=button.dataset.t||'متابعة ←';}}
+}
+async function resendCustomerOtp(){
+  const phone=String(document.getElementById('popPhone')?.value||'').replace(/\D/g,'');
+  if(!/^07\d{9}$/.test(phone)){showOtpError('❗ أدخل رقم هاتف صحيح أولاً.');return;}
+  localStorage.removeItem(OTP_SENT_KEY);localStorage.removeItem(OTP_SENT_AT_KEY);
+  await ensureNewCustomerOtp(phone);
 }
 
 // ── Cart ──
