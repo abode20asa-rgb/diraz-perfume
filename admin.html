@@ -444,6 +444,21 @@ textarea{resize:vertical;min-height:80px}
         <label class="switch"><input type="checkbox" id="secWomen" onchange="toggleSection()" checked><span class="slider-sw"></span></label></div>
     </div>
 
+    <!-- تشغيل / إيقاف التحقق عبر واتساب -->
+    <div id="otpStatusBar" class="site-status-bar off">
+      <div class="status-info">
+        <h3 id="otpStatusTitle">🔴 التحقق من واتساب متوقف</h3>
+        <p id="otpStatusDesc">عند تشغيله، الحساب الجديد يحتاج رمزًا صحيحًا قبل التسجيل.</p>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label" id="otpToggleLabel">إيقاف</span>
+        <label class="switch">
+          <input type="checkbox" id="otpToggle" onchange="toggleOtp()">
+          <span class="slider-sw"></span>
+        </label>
+      </div>
+    </div>
+
     <!-- إحصائيات -->
     <div class="stats-grid" id="statsGrid"></div>
 
@@ -890,6 +905,7 @@ window.addEventListener('focus', refreshFromCloud);
 setInterval(refreshFromCloud, 30000);
 function initAll(){ try{ window.adsLoad&&window.adsLoad(); }catch(e){} try{ spStart(); }catch(e){} try{ rvLoad(); setInterval(rvLoad,30000); }catch(e){} try{ loadPushAdmin(); }catch(e){} try{ initSections(); }catch(e){}
   initSiteToggle();
+  initOtpToggle();
   pullFromCloud().then(function(){
     renderStats(); renderOrders(); renderCustomers(); renderCoupons();
     loadTrash();
@@ -1002,6 +1018,40 @@ function updateStatusBar(isOpen){
   document.getElementById('statusTitle').textContent = isOpen ? '🟢 الموقع يعمل الآن' : '🔴 الموقع مغلق';
   document.getElementById('statusDesc').textContent  = isOpen ? 'الزبائن يستطيعون تصفح الموقع وإرسال الطلبات' : 'الزبائن يرون صفحة "الموقع مغلق مؤقتاً"';
   document.getElementById('toggleLabel').textContent = isOpen ? 'تشغيل' : 'إيقاف';
+}
+
+// ══ WhatsApp OTP Toggle ══
+function initOtpToggle(){
+  var cb=document.getElementById('otpToggle');
+  DirazCloud.rpc('otp_is_enabled').then(function(v){
+    var enabled=v===true;
+    cb.checked=enabled;
+    updateOtpStatusBar(enabled);
+  }).catch(function(){
+    cb.checked=false;
+    updateOtpStatusBar(false);
+    showToast('⚠️ شغّل otp.sql في Supabase حتى يظهر إعداد التحقق');
+  });
+}
+async function toggleOtp(){
+  var cb=document.getElementById('otpToggle'), enabled=cb.checked;
+  cb.disabled=true;
+  try{
+    await DirazCloud.upsert('site_config',[{key:'otp_enabled',value:enabled}]);
+    updateOtpStatusBar(enabled);
+    showToast(enabled?'✅ تم تشغيل التحقق من واتساب':'⏸️ تم إيقاف التحقق من واتساب');
+  }catch(e){
+    cb.checked=!enabled;
+    showToast('❌ ما انحفظ إعداد التحقق');
+    alert('سبب الفشل:\n'+String((e&&e.message)||e).slice(0,400));
+  }finally{cb.disabled=false;}
+}
+function updateOtpStatusBar(enabled){
+  var bar=document.getElementById('otpStatusBar');
+  bar.className='site-status-bar '+(enabled?'on':'off');
+  document.getElementById('otpStatusTitle').textContent=enabled?'🟢 التحقق من واتساب يعمل':'🔴 التحقق من واتساب متوقف';
+  document.getElementById('otpStatusDesc').textContent=enabled?'الحساب الجديد يحتاج رمزًا صحيحًا قبل التسجيل.':'الحسابات الجديدة تقدر تسجل بدون رمز تحقق.';
+  document.getElementById('otpToggleLabel').textContent=enabled?'تشغيل':'إيقاف';
 }
 
 // ══ Helpers ══
