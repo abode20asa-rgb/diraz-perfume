@@ -1101,10 +1101,14 @@ async function ensureNewCustomerOtp(phone){
   const sentPhone=localStorage.getItem(OTP_SENT_KEY)||'', sentAt=Number(localStorage.getItem(OTP_SENT_AT_KEY)||0);
   const verifiedPhone=localStorage.getItem(OTP_VERIFIED_KEY)||'', verifiedAt=Number(localStorage.getItem(OTP_VERIFIED_AT_KEY)||0);
   if(verifiedPhone===phone && Date.now()-verifiedAt<25*60*1000) return true;
-  if(block) block.style.display='block';
   let enabled=false;
   try{ enabled=await DirazCloud.rpc('otp_is_enabled',{}); }catch(e){ showOtpError('❗ خدمة التحقق غير مهيأة. تواصل مع صاحب الموقع.'); return false; }
-  if(enabled!==true){ showOtpError('❗ التحقق من واتساب متوقف من إعدادات الموقع.'); return false; }
+  if(enabled!==true){
+    if(block) block.style.display='none';
+    if(codeEl) codeEl.value='';
+    return true;
+  }
+  if(block) block.style.display='block';
   if(sentPhone!==phone || Date.now()-sentAt>5*60*1000){
     const button=document.querySelector('#customerPopup .popup-btn');
     if(button){button.disabled=true;button.textContent='جاري إرسال رمز واتساب...';}
