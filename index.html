@@ -435,6 +435,28 @@
     </style>
 </head>
 <body>
+<!-- dz-loader -->
+<div id="dzLoad" role="status" style="position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:rgba(224,122,154,.72);color:#fff;font:700 16px sans-serif;text-align:center">
+<div style="width:52px;height:52px;border-radius:50%;border:5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:dzSpin .8s linear infinite"></div>
+<div id="dzLoadText">جاري التحميل...</div>
+<button id="dzLoadRetry" type="button" onclick="location.reload()" style="display:none;font:inherit;border:0;border-radius:30px;padding:10px 22px;background:#fff;color:#b4214f;cursor:pointer">إعادة المحاولة</button>
+</div>
+<style>@keyframes dzSpin{to{transform:rotate(360deg)}}</style>
+<script>
+(function(){
+  var box=document.getElementById('dzLoad'), txt=document.getElementById('dzLoadText'), btn=document.getElementById('dzLoadRetry'), t;
+  function show(){
+    clearTimeout(t); box.style.display='flex'; txt.textContent='جاري التحميل...'; btn.style.display='none';
+    t=setTimeout(function(){ txt.textContent='النت ضعيف، انتظر شوية'; btn.style.display=''; },12000);
+  }
+  function hide(){ clearTimeout(t); box.style.display='none'; }
+  show();
+  document.addEventListener('DOMContentLoaded',hide);
+  window.addEventListener('pageshow',function(e){ if(e.persisted) hide(); });
+  window.addEventListener('beforeunload',function(){ show(); setTimeout(hide,20000); });
+})();
+</script>
+
 
 <!-- HEADER -->
 <header>

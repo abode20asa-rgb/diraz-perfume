@@ -377,6 +377,28 @@ textarea{resize:vertical;min-height:80px}
 </style>
 </head>
 <body>
+<!-- dz-loader -->
+<div id="dzLoad" role="status" style="position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:rgba(224,122,154,.72);color:#fff;font:700 16px sans-serif;text-align:center">
+<div style="width:52px;height:52px;border-radius:50%;border:5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:dzSpin .8s linear infinite"></div>
+<div id="dzLoadText">جاري التحميل...</div>
+<button id="dzLoadRetry" type="button" onclick="location.reload()" style="display:none;font:inherit;border:0;border-radius:30px;padding:10px 22px;background:#fff;color:#b4214f;cursor:pointer">إعادة المحاولة</button>
+</div>
+<style>@keyframes dzSpin{to{transform:rotate(360deg)}}</style>
+<script>
+(function(){
+  var box=document.getElementById('dzLoad'), txt=document.getElementById('dzLoadText'), btn=document.getElementById('dzLoadRetry'), t;
+  function show(){
+    clearTimeout(t); box.style.display='flex'; txt.textContent='جاري التحميل...'; btn.style.display='none';
+    t=setTimeout(function(){ txt.textContent='النت ضعيف، انتظر شوية'; btn.style.display=''; },12000);
+  }
+  function hide(){ clearTimeout(t); box.style.display='none'; }
+  show();
+  document.addEventListener('DOMContentLoaded',hide);
+  window.addEventListener('pageshow',function(e){ if(e.persisted) hide(); });
+  window.addEventListener('beforeunload',function(){ show(); setTimeout(hide,20000); });
+})();
+</script>
+
 
 <!-- شاشة كلمة السر -->
 <div id="lockScreen">
@@ -2577,30 +2599,49 @@ function dzAdHtml(a){
 })();
 </script>
 <script>
-async function setCustomerPassword(phone){
-  const pw=prompt('كلمة السر الجديدة للزبون '+phone+' (6 خانات أو أكثر)');
-  if(pw===null) return;
-  if(pw.length<6){ showToast('❗ كلمة السر 6 خانات على الأقل'); return; }
-  try{
-    const ok=await DirazCloud.rpc('dz_admin_set_password',{p_phone:phone,p_password:pw});
-    showToast(ok?'✅ تغيرت كلمة السر':'⚠️ هذا الزبون ما عنده حساب بكلمة سر');
-  }catch(e){
-    const m=String((e&&e.message)||e);
-    showToast(/PGRST202|404|Could not find/i.test(m)?'⚠️ دالة dz_admin_set_password بعدها ما مضافة في Supabase':'❌ فشل تغيير كلمة السر');
+// المكان السري: كلمات السر اللي ولّدها الادمن فقط (مو اللي يختارها الزبون)
+let secretOpen=false, issued={};
+async function loadIssued(){
+  issued=(await DirazCloud.rpc('dz_admin_issued',{}))||{};
+}
+async function toggleSecret(){
+  if(!secretOpen){
+    try{ await loadIssued(); }catch(e){ showToast('⚠️ شغّل كود SQL مال المكان السري أولاً'); return; }
   }
+  secretOpen=!secretOpen; renderCustomers();
+}
+async function generatePassword(phone){
+  if(!confirm('تولّد كلمة سر جديدة للزبون '+phone+'؟ القديمة ما راح تشتغل.')) return;
+  try{
+    const pw=await DirazCloud.rpc('dz_admin_generate_password',{p_phone:phone});
+    if(!pw){ showToast('⚠️ هذا الزبون ما عنده حساب بكلمة سر'); return; }
+    issued[phone]=pw; secretOpen=true; renderCustomers();
+    showToast('✅ كلمة السر الجديدة: '+pw);
+  }catch(e){ showToast('❌ ما تغيرت، تأكد من كود SQL وتسجيل الدخول'); }
 }
 (function(){
   const orig=window.renderCustomers;
   window.renderCustomers=function(){
     orig();
     const cs=JSON.parse(localStorage.getItem(CUSTOMERS_KEY)||'[]');
+    const css='font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:8px;padding:6px 12px;margin-top:6px;background:#e07a9a;color:#fff';
+    const list=document.getElementById('custList');
+    let top=document.getElementById('secretBtn');
+    if(!top){ top=document.createElement('button'); top.id='secretBtn'; top.type='button'; top.style.cssText=css; top.onclick=toggleSecret; list.parentNode.insertBefore(top,list); }
+    top.textContent=secretOpen?'🔓 إخفاء المكان السري':'🔒 المكان السري';
     document.querySelectorAll('#custList .cust-item').forEach((el,i)=>{
       if(!cs[i]) return;
+      const info=el.querySelector('.cust-info');
+      if(secretOpen){
+        const line=document.createElement('div'); line.className='cust-phone';
+        line.textContent='🔑 كلمة السر: '+(issued[cs[i].phone]||'ماكو (ولّد وحدة)');
+        line.style.cssText='color:#222;font-weight:700';
+        info.insertBefore(line, info.querySelector('.cust-address'));
+      }
       const btn=document.createElement('button'); btn.type='button';
-      btn.textContent='🔑 تغيير كلمة السر';
-      btn.style.cssText='font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:8px;padding:6px 12px;margin-top:6px;background:#e07a9a;color:#fff';
-      btn.onclick=()=>setCustomerPassword(cs[i].phone);
-      el.querySelector('.cust-info').appendChild(btn);
+      btn.textContent='🎲 ولّد كلمة سر'; btn.style.cssText=css;
+      btn.onclick=()=>generatePassword(cs[i].phone);
+      info.appendChild(btn);
     });
     DirazCloud.rpc('dz_forgot_list',{}).then(list=>{
       const c=JSON.parse(localStorage.getItem(CUSTOMERS_KEY)||'[]');
