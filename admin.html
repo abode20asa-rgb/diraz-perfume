@@ -2577,10 +2577,31 @@ function dzAdHtml(a){
 })();
 </script>
 <script>
+async function setCustomerPassword(phone){
+  const pw=prompt('كلمة السر الجديدة للزبون '+phone+' (6 خانات أو أكثر)');
+  if(pw===null) return;
+  if(pw.length<6){ showToast('❗ كلمة السر 6 خانات على الأقل'); return; }
+  try{
+    const ok=await DirazCloud.rpc('dz_admin_set_password',{p_phone:phone,p_password:pw});
+    showToast(ok?'✅ تغيرت كلمة السر':'⚠️ هذا الزبون ما عنده حساب بكلمة سر');
+  }catch(e){
+    const m=String((e&&e.message)||e);
+    showToast(/PGRST202|404|Could not find/i.test(m)?'⚠️ دالة dz_admin_set_password بعدها ما مضافة في Supabase':'❌ فشل تغيير كلمة السر');
+  }
+}
 (function(){
   const orig=window.renderCustomers;
   window.renderCustomers=function(){
     orig();
+    const cs=JSON.parse(localStorage.getItem(CUSTOMERS_KEY)||'[]');
+    document.querySelectorAll('#custList .cust-item').forEach((el,i)=>{
+      if(!cs[i]) return;
+      const btn=document.createElement('button'); btn.type='button';
+      btn.textContent='🔑 تغيير كلمة السر';
+      btn.style.cssText='font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:8px;padding:6px 12px;margin-top:6px;background:#e07a9a;color:#fff';
+      btn.onclick=()=>setCustomerPassword(cs[i].phone);
+      el.querySelector('.cust-info').appendChild(btn);
+    });
     DirazCloud.rpc('dz_forgot_list',{}).then(list=>{
       const c=JSON.parse(localStorage.getItem(CUSTOMERS_KEY)||'[]');
       document.querySelectorAll('#custList .cust-item').forEach((el,i)=>{

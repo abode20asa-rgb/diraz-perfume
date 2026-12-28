@@ -2952,15 +2952,21 @@ if(shop){
   const row=document.createElement('div');
   row.innerHTML=field('dznew','كلمة السر');
   $('popPrivacyRow').before(row);
+  const help=document.createElement('button'); help.type='button';
+  help.textContent='تريد تغير كلمة السر؟ راسل الدعم';
+  help.style.cssText='font:inherit;background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer';
+  help.onclick=()=>{$('customerPopup').style.display='none'; window.dzMenuGo('support');};
+  row.after(help);
   const edit=window.editCustomer, save=window.saveCustomer;
   window.editCustomer=async function(a){
     await edit(a);
     $('popPhone').readOnly=logged();
     $('dznew').value='';
-    $('dznew').placeholder=logged()?'•••••••• (اكتب هنا إذا تريد تغيرها)':'كلمة السر (6 خانات أو أكثر)';
+    row.style.display=logged()?'none':'';
+    help.style.display=logged()?'':'none';
   };
   window.saveCustomer=async function(){
-    const pw=$('dznew').value, was=logged();
+    const was=logged(), pw=was?'':$('dznew').value;
     if((!was||pw) && pw.length<6){const e=$('popError');e.textContent='❗ كلمة السر 6 خانات على الأقل';e.style.display='block';return;}
     const phone=$('popPhone').value.replace(/\D/g,'');
     await save();
