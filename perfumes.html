@@ -2907,6 +2907,13 @@ function login(){
     localStorage.setItem('diraz_customer',JSON.stringify({...r.data,phone}));
     localStorage.setItem(TK,r.token); location.href='perfumes.html';
   });
+  const f=document.createElement('button'); f.type='button'; f.textContent='نسيت كلمة السر؟';
+  f.onclick=()=>modal('نسيت كلمة السر','<input id="dzf" inputmode="numeric" placeholder="اكتب رقمك 07...">','إرسال',async()=>{
+    const n=await DirazCloud.rpc('dz_forgot',{p_phone:$('dzf').value.replace(/\D/g,'')});
+    if(!n){$('dze').textContent='ماكو حساب بكلمة سر على هذا الرقم';return;}
+    $('dze').textContent='أهلاً '+n+'، وصل طلبك للدعم';
+  });
+  $('dzx').before(f);
 }
 function setPass(done){
   modal('ضيف كلمة سر لحسابك',field('dzpw','كلمة السر (6 خانات أو أكثر)'),'حفظ',async()=>{

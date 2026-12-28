@@ -2576,5 +2576,23 @@ function dzAdHtml(a){
   });
 })();
 </script>
+<script>
+(function(){
+  const orig=window.renderCustomers;
+  window.renderCustomers=function(){
+    orig();
+    DirazCloud.rpc('dz_forgot_list',{}).then(list=>{
+      const c=JSON.parse(localStorage.getItem(CUSTOMERS_KEY)||'[]');
+      document.querySelectorAll('#custList .cust-item').forEach((el,i)=>{
+        if(!c[i]||!list.includes(c[i].phone)||el.querySelector('.dzfg'))return;
+        const b=document.createElement('div'); b.className='dzfg';
+        b.textContent='⚠️ لقد نسى كلمة السر — '+c[i].phone;
+        b.style.cssText='color:#fff;background:#b4214f;border-radius:8px;padding:4px 10px;font-weight:700';
+        el.querySelector('.cust-info').appendChild(b);
+      });
+    }).catch(e=>console.warn('dz_forgot_list',e));
+  };
+})();
+</script>
 </body>
 </html>
