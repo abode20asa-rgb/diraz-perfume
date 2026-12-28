@@ -1097,6 +1097,7 @@ function showOtpError(message){
   const e=document.getElementById('popError'); if(e){e.textContent=message;e.style.display='block';setTimeout(()=>e.style.display='none',4000);}
 }
 async function ensureNewCustomerOtp(phone){
+  return true; // رمز الواتساب ملغي بطلب صاحب الموقع
   const block=document.getElementById('popOtpBlock'), codeEl=document.getElementById('popOtpCode');
   const sentPhone=localStorage.getItem(OTP_SENT_KEY)||'', sentAt=Number(localStorage.getItem(OTP_SENT_AT_KEY)||0);
   const verifiedPhone=localStorage.getItem(OTP_VERIFIED_KEY)||'', verifiedAt=Number(localStorage.getItem(OTP_VERIFIED_AT_KEY)||0);
