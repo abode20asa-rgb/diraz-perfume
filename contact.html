@@ -29,7 +29,8 @@
     <meta property="og:title" content="تواصل معنا | ديراز للعطور">
     <meta property="og:description" content="تواصل مع متجر ديراز للعطور مباشرة عبر واتساب أو انستغرام.">
     <meta property="og:type" content="website">
-    <title>تواصل معنا | ديراز للعطور</title>
+    <title>صفحاتنا | ديراز للعطور</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -68,86 +69,27 @@
         .back-btn:hover{transform:translateY(-2px)}
 
         /* MAIN */
-        main {
-            flex:1; display:flex; flex-direction:column;
-            align-items:center; justify-content:center;
-            padding:60px 24px 80px;
-        }
-
-        .contact-card {
-            background:rgba(255,255,255,0.25);
-            backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
-            border:1.5px solid rgba(255,255,255,0.5);
-            border-radius:28px; padding:50px 40px;
-            text-align:center; max-width:480px; width:100%;
-            box-shadow:0 15px 50px rgba(196,90,122,0.18);
-        }
-
-        .contact-logo {
-            width:90px; height:90px; border-radius:50%;
-            object-fit:cover;
-            border:3px solid rgba(255,255,255,0.7);
-            box-shadow:0 5px 20px rgba(196,90,122,0.25);
-            margin-bottom:20px;
-        }
-
-        .contact-card h1 {
-            font-family:'Playfair Display',serif;
-            font-size:1.7rem; color:white;
-            text-shadow:0 2px 8px rgba(196,90,122,0.25);
-            letter-spacing:2px; margin-bottom:6px;
-        }
-        .contact-card .subtitle {
-            font-size:0.9rem; color:rgba(255,255,255,0.8);
-            margin-bottom:36px;
-        }
-
-        .contact-btns { display:flex; flex-direction:column; gap:16px; }
-
-        /* واتساب */
-        .btn-wa {
-            display:flex; align-items:center; justify-content:center; gap:12px;
-            background:#25D366; color:white;
-            text-decoration:none; padding:16px 32px;
-            border-radius:50px; font-family:'Cairo',sans-serif;
-            font-size:1.05rem; font-weight:800;
-            box-shadow:0 5px 20px rgba(37,211,102,0.35);
-            transition:transform 0.25s, box-shadow 0.25s;
-        }
-        .btn-wa:hover { transform:translateY(-4px); box-shadow:0 10px 30px rgba(37,211,102,0.45); }
-        .btn-wa .ico { font-size:1.4rem; }
-
-        /* انستا */
-        .btn-insta {
-            display:flex; align-items:center; justify-content:center; gap:12px;
-            background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);
-            color:white; text-decoration:none; padding:16px 32px;
-            border-radius:50px; font-family:'Cairo',sans-serif;
-            font-size:1.05rem; font-weight:800;
-            box-shadow:0 5px 20px rgba(220,39,67,0.35);
-            transition:transform 0.25s, box-shadow 0.25s;
-        }
-        .btn-insta:hover { transform:translateY(-4px); box-shadow:0 10px 30px rgba(220,39,67,0.45); }
-        .btn-insta .ico { font-size:1.4rem; }
-
-        /* علامة التوثيق */
-        .verified {
-            display:inline-flex; align-items:center; gap:5px;
-        }
-        .verified-badge {
-            display:inline-flex; align-items:center; justify-content:center;
-            width:20px; height:20px; border-radius:50%;
-            background:#1877F2; flex-shrink:0;
-            box-shadow:0 1px 4px rgba(0,0,0,0.2);
-        }
-        .verified-badge svg { width:12px; height:12px; }
-
-        .divider {
-            height:1px; background:rgba(255,255,255,0.3);
-            margin:28px 0; border-radius:1px;
-        }
-        .contact-note { font-size:0.83rem; color:rgba(255,255,255,0.75); line-height:1.6; }
-
+        main{flex:1;width:100%;max-width:460px;margin:0 auto;padding:40px 20px 60px;text-align:center;color:#fff}
+        h1{font-size:2rem;font-weight:900;text-shadow:0 2px 10px rgba(196,90,122,.35)}
+        .subtitle{margin-bottom:28px}
+        .page{display:block;background:#fff;color:#4a2233;text-decoration:none;border-radius:26px;padding:22px;margin-bottom:18px;box-shadow:0 14px 34px rgba(150,50,90,.22);transition:transform .2s}
+        .page:hover{transform:translateY(-4px)}
+        .page:focus-visible{outline:3px solid #4a2233;outline-offset:3px}
+        .top{display:flex;align-items:center;gap:14px;text-align:right}
+        .ring{padding:3px;border-radius:50%;background:linear-gradient(45deg,#f09433,#dc2743,#bc1888);flex-shrink:0}
+        .ring img{display:block;width:64px;height:64px;border-radius:50%;border:3px solid #fff;object-fit:cover}
+        .wa-ico{width:76px;height:76px;border-radius:24px;background:#e3f9ec;color:#1faa52;display:flex;align-items:center;justify-content:center;font-size:2.4rem;flex-shrink:0}
+        .info{flex:1;min-width:0}
+        .name{display:flex;align-items:center;gap:6px;font-size:1.2rem;font-weight:900}
+        .handle{direction:ltr}
+        .verified{color:#1877f2;font-size:1rem}
+        .desc{font-size:.85rem;color:#8a6272}
+        .brand{font-size:1.5rem;color:#c13584}
+        .go{display:block;margin-top:18px;padding:11px;border-radius:14px;font-weight:800;color:#fff}
+        .insta .go{background:linear-gradient(90deg,#d62976,#962fbf)}
+        .wa .go{background:#128c4a}
+        .contact-note{font-size:.85rem;margin-top:10px}
+        @media (prefers-reduced-motion:reduce){.page{transition:none}}
         footer { background:rgba(0,0,0,0.1); padding:18px; text-align:center; color:rgba(255,255,255,0.6); font-size:0.8rem; }
     </style>
 </head>
@@ -163,39 +105,33 @@
 </header>
 
 <main>
-    <div class="contact-card">
-        <img src="images/logo.jpg" alt="Diraz Logo" class="contact-logo">
-        <h1>DIRAZ PERFUME</h1>
-        <p class="subtitle">نحن هنا لمساعدتك! تواصل معنا</p>
+    <h1>صفحاتنا</h1>
+    <p class="subtitle">تابعنا أو راسلنا من صفحاتنا الرسمية</p>
 
-        <div class="contact-btns">
-
-            <!-- واتساب -->
-            <a href="https://wa.me/9647747474014" target="_blank" class="btn-wa">
-                <span class="ico">💬</span>
-                تواصل عبر واتساب
-            </a>
-
-            <!-- انستغرام مع علامة التوثيق -->
-            <a href="https://instagram.com/diraz.iq" target="_blank" class="btn-insta">
-                <span class="ico">📸</span>
-                <span class="verified">
-                    diraz.iq
-                    <span class="verified-badge" title="حساب موثق">
-                        <svg viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                        </svg>
-                    </span>
-                </span>
-            </a>
-
+    <a class="page insta" href="https://instagram.com/diraz.iq" target="_blank" rel="noopener">
+        <div class="top">
+            <span class="ring"><img src="images/logo.jpg" alt=""></span>
+            <div class="info">
+                <div class="name"><span class="handle">diraz.iq</span><i class="fa-solid fa-circle-check verified" title="حساب موثق" aria-label="حساب موثق"></i></div>
+                <div class="desc">صفحتنا على انستغرام</div>
+            </div>
+            <i class="fa-brands fa-instagram brand" aria-hidden="true"></i>
         </div>
+        <span class="go">زيارة الصفحة</span>
+    </a>
 
-        <div class="divider"></div>
-        <p class="contact-note">
-            &#128338; أوقات الرد: يومياً من الساعة 9 صباحاً حتى 10 مساءً
-        </p>
-    </div>
+    <a class="page wa" href="https://wa.me/9647747474014" target="_blank" rel="noopener">
+        <div class="top">
+            <span class="wa-ico"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></span>
+            <div class="info">
+                <div class="name">واتساب ديراز</div>
+                <div class="desc">للطلب والاستفسار</div>
+            </div>
+        </div>
+        <span class="go">ابدأ المحادثة</span>
+    </a>
+
+    <p class="contact-note">أوقات الرد: يومياً من 9 صباحاً حتى 10 مساءً</p>
 </main>
 
 <footer>

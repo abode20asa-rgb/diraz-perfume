@@ -482,9 +482,6 @@
             <button class="btn-main" onclick="window.location.href='perfumes.html'">
                 🌸 تفاصيل العطور
             </button>
-            <button class="btn-main" onclick="window.location.href='contact.html'">
-                📩 طلب / استفسار
-            </button>
         </div>
     </div>
 
@@ -954,6 +951,20 @@ const want=new URLSearchParams(location.search).get('auth');
 if(shop&&(want=='login'||want=='signup'||want=='set')) go(want);
 else if(me().phone&&!get(TK)) go_prompt();
 function go_prompt(){ if(shop) setPass(); else modal('ضيف كلمة سر لحسابك','<p>حتى تحمي حسابك</p>','إضافة',async()=>go('set')); }
+})();
+</script>
+<script>
+/* زر "صفحاتنا" بقائمة الثلاث نقاط */
+(function(){
+  function add(){
+    const m=document.getElementById('hdrMenu'); if(!m||m.querySelector('.dz-pages'))return;
+    const b=document.createElement('button'); b.type='button'; b.className='rev-btn dz-pages';
+    b.innerHTML='<span class="mi-ico">🔗</span><span class="mi-txt">صفحاتنا</span>';
+    b.onclick=()=>location.href='contact.html';
+    m.appendChild(b);
+  }
+  add();
+  new MutationObserver(add).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body>
