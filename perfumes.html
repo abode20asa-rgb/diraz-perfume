@@ -774,6 +774,481 @@ body.sec-men .card-name-ar,body.sec-men .card-desc{text-shadow:0 1px 5px rgba(26
     <a href="index.html" class="back-btn" aria-label="رجوع">&#8594;<span class="hb-txt">رجوع</span></a>
   </div>
 </header>
+<script>
+/* زر اللغات: العربية هي الأصل، والباقي ترجمة Google */
+(function(){
+  var L={ar:'العربية',en:'English',fa:'فارسی',ckb:'کوردی'}, lang='ar';
+  try{ lang=localStorage.getItem('dz_lang')||'ar'; }catch(e){}
+  if(!L[lang]) lang='ar';
+  var h=location.hostname, val=lang==='ar'?'':'/ar/'+lang;
+  ['',';domain='+h,';domain=.'+h.split('.').slice(-2).join('.')].forEach(function(d){
+    document.cookie='googtrans='+val+';path=/'+d+(val?'':';max-age=0');
+  });
+  var root=document.documentElement;
+  root.dir=lang==='en'?'ltr':'rtl';
+
+  var st=document.createElement('style');
+  st.textContent=
+   '.dz-lang{position:relative;flex:none}'+
+   '.dz-lang>button{width:42px;height:42px;display:grid;place-items:center;padding:0;border:1.5px solid rgba(255,255,255,.7);background:rgba(255,255,255,.25);border-radius:14px;color:#fff;cursor:pointer}'+
+   '.dz-lang .box{display:none;position:absolute;top:calc(100% + 8px);inset-inline-start:0;min-width:150px;padding:6px;background:#fff;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.2);z-index:200}'+
+   '.dz-lang.open .box{display:block}'+
+   '.dz-lang .box button{display:block;width:100%;border:0;background:none;padding:9px 12px;border-radius:10px;font:700 .95rem Cairo,sans-serif;color:#333;text-align:start;cursor:pointer}'+
+   '.dz-lang .box button[aria-current="true"]{background:#fde4ee;color:#a3124b}'+
+   '.dz-lang small{display:block;text-align:center;color:#777;font-size:.65rem}'+
+   '.dz-lang.float{position:fixed;top:12px;left:12px;z-index:200}.dz-lang.float>button{background:#f496b9}.dz-lang.float .box{left:0;right:auto}'+
+   '@media(max-width:700px){.dz-lang>button{width:34px;height:34px;border-radius:11px}}'+
+   '@media(max-width:700px){header{padding-inline:6px!important}header .header-start,header .header-actions{gap:4px!important}header .header-actions button:not(.cart-icon-btn){padding-inline:7px!important}}'+
+   'body{top:0!important}iframe.skiptranslate,.goog-te-banner-frame,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}'+
+   '.goog-text-highlight{background:none!important;box-shadow:none!important}'+
+   'html[dir=ltr] .hdr-menu{left:0;right:auto}';
+  document.head.appendChild(st);
+
+  var w=document.createElement('div');
+  w.className='dz-lang notranslate'; w.setAttribute('translate','no');
+  w.innerHTML='<button type="button" aria-label="اللغة / Language" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg></button><div class="box">'+
+    Object.keys(L).map(function(k){return '<button type="button" data-l="'+k+'" aria-current="'+(k===lang)+'">'+L[k]+'</button>';}).join('')+
+    '<small>Google Translate</small></div>';
+  var logo=document.querySelector('header .logo');
+  if(logo) logo.insertAdjacentElement('afterend',w);
+  else { w.classList.add('float'); document.body.appendChild(w); }
+
+  function open(v){ w.classList.toggle('open',v); w.firstChild.setAttribute('aria-expanded',v); }
+  w.addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    var k=b.getAttribute('data-l');
+    if(!k) return open(!w.classList.contains('open'));
+    try{ localStorage.setItem('dz_lang',k); }catch(err){}
+    location.reload();
+  });
+  document.addEventListener('click',function(e){ if(!w.contains(e.target)) open(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') open(false); });
+
+  if(lang==='ar') return;
+  var TXT=`
+القائمة|Menu|منو|مێنیو
+طلباتي|My orders|سفارش‌های من|داواکارییەکانم
+تابع حالة طلباتك|Track your orders|پیگیری سفارش‌ها|بەدواداچوونی داواکارییەکانت
+الدعم|Support|پشتیبانی|پشتگیری
+الآراء|Reviews|نظرات|بۆچوونەکان
+شاهد الآراء وشاركنا رأيك|Read and share reviews|نظرها را ببینید و نظر دهید|بۆچوونەکان ببینە و بۆچوونت بنووسە
+صفحاتنا|Our pages|صفحه‌های ما|پەیجەکانمان
+انستغرام وواتساب|Instagram & WhatsApp|اینستاگرام و واتساپ|ئینستاگرام و واتساپ
+ديراز للعطور|Diraz Perfume|عطر دیراز|عەتری دیراز
+بياناتي|My info|اطلاعات من|زانیارییەکانم
+السلة|Cart|سبد خرید|سەبەتە
+رجوع|Back|بازگشت|گەڕانەوە
+إنشاء حساب|Sign up|ثبت‌نام|هەژمار دروستبکە
+تسجيل دخول|Log in|ورود|چوونەژوورەوە
+آراء الزبائن|Customer reviews|نظر مشتریان|بۆچوونی کڕیاران
+عطورنا|Our perfumes|عطرهای ما|عەترەکانمان
+اكتشف مجموعتنا المميزة من العطور الفاخرة|Discover our luxury perfume collection|مجموعه عطرهای لوکس ما را ببینید|کۆمەڵە عەترە نایابەکانمان ببینە
+رجالي|Men|مردانه|پیاوان
+عطور الرجال|Men's perfumes|عطرهای مردانه|عەتری پیاوان
+قريباً|Coming soon|به‌زودی|بەم زووانە
+نسائي|Women|زنانه|ئافرەتان
+عطور النساء|Women's perfumes|عطرهای زنانه|عەتری ئافرەتان
+الأقسام|Sections|بخش‌ها|بەشەکان
+اضغط للبحث عن عطرك المفضل|Tap to find your favorite perfume|برای جستجوی عطر دلخواه بزنید|بۆ گەڕان بەدوای عەتری دڵخوازت دابگرە
+بحث عن عطر|Search perfumes|جستجوی عطر|گەڕان بۆ عەتر
+مسح|Clear|پاک کردن|سڕینەوە
+إغلاق|Close|بستن|داخستن
+إلغاء|Cancel|لغو|هەڵوەشاندنەوە
+إرسال|Send|ارسال|ناردن
+تم|Done|انجام شد|تەواو
+مرحباً بك|Welcome|خوش آمدید|بەخێربێیت
+اكتب اسمك الأول ورقم هاتفك لإتمام الطلب|Enter your first name and phone to order|برای سفارش، نام و شماره تلفن را بنویسید|بۆ داواکردن ناو و ژمارەی مۆبایلت بنووسە
+الرقم يُسجَّل مرة وحدة فقط|Your number is saved only once|شماره فقط یک بار ثبت می‌شود|ژمارەکە تەنها یەکجار تۆمار دەکرێت
+الاسم الأول فقط|First name only|فقط نام کوچک|تەنها ناوی یەکەم
+رقم الهاتف|Phone number|شماره تلفن|ژمارەی مۆبایل
+رمز التحقق من واتساب|WhatsApp verification code|کد تأیید واتساپ|کۆدی پشتڕاستکردنەوەی واتساپ
+أرسلنا رمز تحقق إلى رقم واتسابك|We sent a code to your WhatsApp|کد به واتساپ شما ارسال شد|کۆدمان نارد بۆ واتساپەکەت
+إعادة إرسال الرمز|Resend code|ارسال دوباره کد|دووبارە ناردنی کۆد
+عنوان التوصيل — يُحفظ مرة وحدة لكل طلباتك|Delivery address, saved for all your orders|نشانی تحویل، برای همه سفارش‌ها ذخیره می‌شود|ناونیشانی گەیاندن، بۆ هەموو داواکارییەکانت پاشەکەوت دەکرێت
+العنوان بالتفصيل|Full address|نشانی کامل|ناونیشانی تەواو
+أوافق على|I agree to the|موافقم با|ڕازیم بە
+سياسة الخصوصية|Privacy policy|سیاست حریم خصوصی|سیاسەتی تایبەتێتی
+متابعة|Continue|ادامه|بەردەوامبە
+يرجى إدخال الاسم الأول ورقم هاتف صحيح|Enter your first name and a valid phone|نام و شماره تلفن درست وارد کنید|ناو و ژمارەیەکی دروست بنووسە
+بيانات التوصيل|Delivery details|اطلاعات تحویل|زانیاری گەیاندن
+اختر المحافظة والمنطقة ليظهر سعر التوصيل|Choose governorate and area to see delivery price|استان و منطقه را انتخاب کنید تا هزینه ارسال دیده شود|پارێزگا و ناوچە هەڵبژێرە بۆ بینینی نرخی گەیاندن
+اختر المحافظة|Choose governorate|استان را انتخاب کنید|پارێزگا هەڵبژێرە
+اختر مركز المحافظة أو القضاء/الناحية|Choose city center or district|مرکز استان یا شهرستان را انتخاب کنید|ناوەندی پارێزگا یان قەزا/ناحیە هەڵبژێرە
+مركز المحافظة|City center|مرکز استان|ناوەندی پارێزگا
+قضاء أو ناحية|District or subdistrict|شهرستان یا بخش|قەزا یان ناحیە
+اختر المحافظة والمنطقة لحساب التوصيل|Choose governorate and area to calculate delivery|برای محاسبه ارسال، استان و منطقه را انتخاب کنید|بۆ هەژمارکردنی گەیاندن پارێزگا و ناوچە هەڵبژێرە
+تأكيد الطلب|Confirm order|تأیید سفارش|دڵنیاکردنەوەی داواکاری
+أكمل بيانات التوصيل|Complete the delivery details|اطلاعات تحویل را کامل کنید|زانیاری گەیاندن تەواو بکە
+سلة المشتريات|Shopping cart|سبد خرید|سەبەتەی کڕین
+هل لديك كود خصم|Have a discount code|کد تخفیف دارید|کۆدی داشکاندنت هەیە
+أدخل الكود هنا|Enter code here|کد را اینجا وارد کنید|کۆدەکە لێرە بنووسە
+تطبيق|Apply|اعمال|جێبەجێکردن
+الخصم المطبّق|Discount applied|تخفیف اعمال‌شده|داشکاندنی جێبەجێکراو
+ملاحظات إضافية|Extra notes|یادداشت‌ها|تێبینی زیاتر
+اختياري|optional|اختیاری|ئارەزوومەندانە
+اكتب ملاحظتك هنا إن أردت|Write a note if you like|اگر خواستید یادداشت بنویسید|ئەگەر دەتەوێت تێبینی بنووسە
+الإجمالي|Total|جمع کل|کۆی گشتی
+دينار|IQD|دینار|دینار
+تم رفع طلبك إلى الموقع|Your order has been submitted|سفارش شما ثبت شد|داواکارییەکەت نێردرا
+يمكنك تتبع حالة طلبك من قسم «طلباتي|Track your order under “My orders|وضعیت سفارش را ببینید در «سفارش‌های من|دەتوانیت بەدواداچوون بکەیت لە «داواکارییەکانم
+كود طلبك|Your order code|کد سفارش شما|کۆدی داواکارییەکەت
+بغداد|Baghdad|بغداد|بەغدا
+البصرة|Basra|بصره|بەسرە
+نينوى|Nineveh|نینوا|نەینەوا
+أربيل|Erbil|اربیل|هەولێر
+السليمانية|Sulaymaniyah|سلیمانیه|سلێمانی
+دهوك|Duhok|دهوک|دهۆک
+كركوك|Kirkuk|کرکوک|کەرکووک
+الأنبار|Anbar|الانبار|ئەنبار
+ديالى|Diyala|دیاله|دیالە
+بابل|Babil|بابل|بابل
+كربلاء|Karbala|کربلا|کەربەلا
+النجف|Najaf|نجف|نەجەف
+واسط|Wasit|واسط|واست
+صلاح الدين|Saladin|صلاح‌الدین|سەلاحەددین
+القادسية|Qadisiyah|قادسیه|قادسیە
+المثنى|Muthanna|مثنی|موسەننا
+ذي قار|Dhi Qar|ذی‌قار|زیقار
+ميسان|Maysan|میسان|میسان
+جاري التحميل|Loading|در حال بارگذاری|باردەکرێت
+السعر|Price|قیمت|نرخ
+قبل|Before|قبل|پێشتر
+بعد|Now|اکنون|ئێستا
+نفذ|Sold out|تمام شد|نەماوە
+غير متوفر|Unavailable|ناموجود|بەردەست نییە
+الأكثر مبيعًا|Best seller|پرفروش|پڕفرۆشترین
+محدود|Limited|محدود|سنووردار
+للجنسين|Unisex|یونیسکس|بۆ هەردوو ڕەگەز
+تيستر|Tester|تستر|تێستەر
+أضف إلى السلة|Add to cart|افزودن به سبد|زیادکردن بۆ سەبەتە
+إزالة من السلة|Remove from cart|حذف از سبد|لابردن لە سەبەتە
+اختر حجم العطر|Choose size|اندازه را انتخاب کنید|قەبارە هەڵبژێرە
+اختر الحجم لمعرفة السعر|Choose a size to see price|برای دیدن قیمت اندازه را انتخاب کنید|بۆ بینینی نرخ قەبارە هەڵبژێرە
+إنقاص الكمية|Decrease quantity|کم کردن تعداد|کەمکردنەوەی ژمارە
+زيادة الكمية|Increase quantity|افزایش تعداد|زیادکردنی ژمارە
+لا توجد نتائج مطابقة لبحثك|No results found|نتیجه‌ای یافت نشد|هیچ ئەنجامێک نەدۆزرایەوە
+لا توجد عطور بهذا القسم حالياً|No perfumes in this section yet|فعلاً عطری در این بخش نیست|لە ئێستادا عەتر لەم بەشەدا نییە
+إعلان|Ad|تبلیغ|ڕیکلام
+السلة فارغة|Your cart is empty|سبد خالی است|سەبەتەکە بەتاڵە
+أضف عطوراً لتبدأ طلبك|Add perfumes to start your order|برای سفارش عطر اضافه کنید|بۆ داواکردن عەتر زیاد بکە
+هذا العطر نافذ وغير متوفر حاليًا|This perfume is sold out|این عطر فعلاً موجود نیست|ئەم عەترە ئێستا نەماوە
+تم إلغاء الخصم: تغير عدد العطور|Discount removed: quantity changed|تخفیف لغو شد: تعداد تغییر کرد|داشکاندن لابرا: ژمارە گۆڕا
+أدخل الكود أولاً|Enter the code first|اول کد را وارد کنید|سەرەتا کۆدەکە بنووسە
+الكود غير صحيح|Invalid code|کد نادرست است|کۆدەکە هەڵەیە
+هذا الكود غير فعال حالياً|This code is not active|این کد فعال نیست|ئەم کۆدە چالاک نییە
+انتهت جميع استخدامات هذا الكود|This code is used up|ظرفیت این کد تمام شده|بەکارهێنانی ئەم کۆدە تەواو بووە
+تعذر التحقق من الكود حالياً، حاول مرة ثانية|Could not check the code, try again|بررسی کد ممکن نشد، دوباره امتحان کنید|کۆدەکە نەپشکنرا، دووبارە هەوڵ بدە
+تم إزالة الكود|Code removed|کد حذف شد|کۆدەکە لابرا
+سعر خاص|Special price|قیمت ویژه|نرخی تایبەت
+تيسترات هدية|Gift testers|تستر هدیه|تێستەری دیاری
+التوصيل إلى|Delivery to|ارسال به|گەیاندن بۆ
+يجب الموافقة على سياسة الخصوصية للمتابعة|Accept the privacy policy to continue|برای ادامه، حریم خصوصی را بپذیرید|بۆ بەردەوامبوون سیاسەتی تایبەتێتی قبوڵ بکە
+يجب أن يبدأ رقم الهاتف بـ 07 ويكون 11 رقمًا فقط|Phone must start with 07 and have 11 digits|شماره باید با 07 شروع شود و 11 رقم باشد|ژمارە دەبێت بە 07 دەست پێبکات و 11 ژمارە بێت
+أكمل المحافظة والقضاء والعنوان بالتفصيل|Complete governorate, district and address|استان، شهرستان و نشانی را کامل کنید|پارێزگا، قەزا و ناونیشان تەواو بکە
+جاري التحقق|Checking|در حال بررسی|پشکنین دەکرێت
+هذا الرقم مسجّل مسبقاً، استخدم رقم ثاني|Number already registered, use another|این شماره قبلاً ثبت شده|ئەم ژمارەیە پێشتر تۆمار کراوە
+تم حفظ عنوانك — اضغط متابعة|Address saved, tap Continue|نشانی ذخیره شد، ادامه را بزنید|ناونیشان پاشەکەوت کرا، بەردەوامبە دابگرە
+تم إنشاء حسابك بنجاح|Account created|حساب ساخته شد|هەژمارەکەت دروستکرا
+جاري إرسال رمز واتساب|Sending WhatsApp code|در حال ارسال کد|کۆد دەنێردرێت
+اكتب رمز التحقق المكوّن من 6 أرقام|Enter the 6-digit code|کد 6 رقمی را وارد کنید|کۆدی 6 ژمارەیی بنووسە
+الرمز غير صحيح أو انتهت صلاحيته. تأكد منه أو أعد إرساله|Wrong or expired code. Check it or resend|کد نادرست یا منقضی است. دوباره ارسال کنید|کۆدەکە هەڵەیە یان بەسەرچووە. دووبارە بینێرە
+أدخل رقم هاتف صحيح أولاً|Enter a valid phone number first|اول شماره درست وارد کنید|سەرەتا ژمارەیەکی دروست بنووسە
+ما وصل طلبك، تأكد من الإنترنت وجرّب مرة ثانية|Order not sent, check internet and retry|سفارش ارسال نشد، اینترنت را بررسی کنید|داواکاری نەگەیشت، ئینتەرنێت بپشکنە
+في انتظار القبول|Awaiting approval|در انتظار تأیید|چاوەڕوانی پەسەندکردن
+وصلنا طلبك وننتظر موافقة الإدارة عليه. أول ما ينقبل يبدأ تجهيزه|We received your order. Preparation starts once approved|سفارش رسید و پس از تأیید آماده می‌شود|داواکارییەکەت گەیشت، دوای پەسەندکردن ئامادە دەکرێت
+جاري تجهيز طلبك|Preparing your order|سفارش در حال آماده‌سازی است|داواکارییەکەت ئامادە دەکرێت
+تم قبول طلبك وهسه نجهّزه ونغلّفه حتى يطلع للتوصيل|Order accepted, now being packed for delivery|سفارش پذیرفته شد و بسته‌بندی می‌شود|داواکاری پەسەند کرا و دەپێچرێتەوە
+تم التوصيل|Delivered|تحویل شد|گەیەنرا
+وصل طلبك لعنوانك. نتمنى يعجبك، وشاركنا رأيك|Delivered. We hope you like it, leave a review|تحویل شد. نظر خود را بنویسید|گەیشت. بۆچوونت بنووسە
+فريق الدعم|Support team|تیم پشتیبانی|تیمی پشتگیری
+تعديل|Edit|ویرایش|دەستکاری
+حذف|Delete|حذف|سڕینەوە
+تفعيل|Enable|فعال‌سازی|چالاککردن
+لا توجد آراء بعد، كن أول من يشاركنا رأيه|No reviews yet, be the first|هنوز نظری نیست، اولین باشید|هێشتا بۆچوون نییە، یەکەم کەس بە
+تم نشر رأيك، شكراً لك|Review published, thank you|نظر شما منتشر شد، ممنون|بۆچوونەکەت بڵاوکرایەوە، سوپاس
+إعادة المحاولة|Retry|تلاش دوباره|دووبارە هەوڵ بدە
+هذا القسم قريباً|Section coming soon|این بخش به‌زودی|ئەم بەشە بەم زووانە
+نجهّز لكم أجمل العطور، ترقّبونا|Lovely perfumes on the way|بهترین عطرها در راه است|جوانترین عەترەکان لە ڕێگان
+للاستفسار|Enquiries|برای پرسش|بۆ پرسیار
+ديراز للعطور | DIRAZ PERFUME — جميع الحقوق محفوظة|DIRAZ PERFUME — All rights reserved|DIRAZ PERFUME — همه حقوق محفوظ است|DIRAZ PERFUME — هەموو مافەکان پارێزراون
+إضافة رأي|Add review|افزودن نظر|زیادکردنی بۆچوون
+شاركنا رأيك|Share your opinion|نظر خود را بگویید|بۆچوونت بڵێ
+مثال: سارة|e.g. Sara|مثال: سارا|نموونە: سارا
+رأيك|Your review|نظر شما|بۆچوونت
+اكتب رأيك بالموقع أو العطور|Write about the site or perfumes|نظرتان درباره سایت یا عطرها|بۆچوونت دەربارەی ماڵپەڕ یان عەترەکان
+الجنس|Gender|جنسیت|ڕەگەز
+بنت|Female|زن|ئافرەت
+رجل|Male|مرد|پیاو
+نشر الرأي|Publish review|انتشار نظر|بڵاوکردنەوە
+نرد عليك بأقرب وقت|We reply as soon as possible|به‌زودی پاسخ می‌دهیم|بە زووترین کات وەڵام دەدەینەوە
+الدعم متاح للزبائن المسجّلين فقط|Support is for registered customers|پشتیبانی فقط برای مشتریان ثبت‌شده|پشتگیری تەنها بۆ کڕیارە تۆمارکراوەکانە
+سجّل اسمك ورقم هاتفك مرة وحدة وبعدها تكدر تراسلنا|Register name and phone once, then message us|یک بار ثبت‌نام کنید و پیام دهید|یەکجار تۆمار بکە و نامەمان بۆ بنێرە
+تسجيل البيانات|Register|ثبت اطلاعات|تۆمارکردن
+اكتب رسالتك|Write your message|پیام خود را بنویسید|نامەکەت بنووسە
+هنا تشوف حالة طلباتك. الحالة تتحدث تلقائياً من الإدارة|Your order status updates automatically|وضعیت سفارش خودکار به‌روز می‌شود|باری داواکاری خۆکارانە نوێ دەبێتەوە
+تعذّر تحديث الحالة، المعروض آخر حالة معروفة|Update failed, showing last known status|به‌روزرسانی نشد، آخرین وضعیت نمایش داده می‌شود|نوێنەکرایەوە، دوا بار پیشان دەدرێت
+تحديث|Refresh|به‌روزرسانی|نوێکردنەوە
+النت ضعيف، انتظر شوية|Weak connection, please wait|اینترنت ضعیف است، صبر کنید|ئینتەرنێت لاوازە، چاوەڕێ بکە
+بكج كرسمس الثنائي|Christmas duo pack|پک دوتایی کریسمس|پاکێجی دووانەی کریسمس
+بكج كرسمس 3 عطور|Christmas 3-perfume pack|پک کریسمس 3 عطر|پاکێجی کریسمس 3 عەتر
+بكج كرسمس الفاخر|Christmas luxury pack|پک لوکس کریسمس|پاکێجی نایابی کریسمس
+عرض 6 عطور 50 مل|Offer: 6 perfumes 50ml|پیشنهاد 6 عطر 50 میل|ئۆفەری 6 عەتر 50 مل
+عرض 6 عطور 30 مل|Offer: 6 perfumes 30ml|پیشنهاد 6 عطر 30 میل|ئۆفەری 6 عەتر 30 مل
+عطر 30 مل|perfumes, 30ml|عطر 30 میل|عەتر 30 مل
+عطور 30 مل|perfumes, 30ml|عطر 30 میل|عەتر 30 مل
+عطور 50 مل|perfumes, 50ml|عطر 50 میل|عەتر 50 مل
+انطبق سعر البكج، وما يتجمع ويا كود|Pack price applied, codes can't be combined|قیمت پک اعمال شد، با کد جمع نمی‌شود|نرخی پاکێج جێبەجێ بوو، لەگەڵ کۆد کۆنابێتەوە
+كود الخصم ما يشتغل إذا بالسلة تيسترات|Codes don't work with testers in cart|کد با تستر در سبد کار نمی‌کند|کۆد لەگەڵ تێستەر کارناکات
+تم إلغاء الخصم: يُطبّق عند طلب عطرين أو أكثر|Discount removed: needs 2+ perfumes|تخفیف لغو شد: حداقل 2 عطر|داشکاندن لابرا: لانیکەم 2 عەتر
+لا يمكن تطبيق الخصم على عطر واحد. أضف عطرين أو أكثر أولاً|Add 2+ perfumes to use a discount|برای تخفیف حداقل 2 عطر اضافه کنید|بۆ داشکاندن لانیکەم 2 عەتر زیاد بکە
+لا يمكن استخدام هذا الكود أكثر من مرة لنفس العميل|This code can be used once per customer|هر مشتری فقط یک بار|هەر کڕیارێک تەنها یەکجار
+هذا العرض على حجم 50ml بس|This offer is for 50ml only|این پیشنهاد فقط برای 50ml است|ئەم ئۆفەرە تەنها بۆ 50ml ە
+تكدر تعدّل اسمك أو رقمك أو عنوانك من هنا|Edit your name, phone or address here|نام، شماره یا نشانی را اینجا تغییر دهید|لێرە ناو، ژمارە یان ناونیشان بگۆڕە
+رجع حسابك|Your account is back|حساب شما بازگشت|هەژمارەکەت گەڕایەوە
+أهلاً بيك مرة ثانية، تصفّح الموقع وشاهد عطورك المفضلة|Welcome back, browse your favorite perfumes|خوش برگشتید، عطرهای دلخواه را ببینید|بەخێربێیتەوە، عەترە دڵخوازەکانت ببینە
+تصفّح الموقع وشاهد العطور، أحلى الروائح بانتظارك|Browse our perfumes, lovely scents await|عطرها را ببینید، رایحه‌های دلنشین منتظرند|عەترەکان ببینە، خۆشترین بۆن چاوەڕێتە
+خدمة التحقق غير مهيأة. تواصل مع صاحب الموقع|Verification unavailable, contact the owner|تأیید در دسترس نیست، با مدیر تماس بگیرید|پشتڕاستکردنەوە بەردەست نییە، پەیوەندی بکە
+ما كدرنا نرسل رمز واتساب. جرّب بعد شوي|Couldn't send the code, try later|کد ارسال نشد، بعداً امتحان کنید|کۆد نەنێردرا، دواتر هەوڵ بدە
+أرسلنا رمز التحقق إلى واتسابك. اكتبه ثم اضغط متابعة|Enter the WhatsApp code, then Continue|کد واتساپ را وارد و ادامه دهید|کۆدی واتساپ بنووسە و بەردەوامبە
+تم حذف حسابك، سوّي حساب جديد حتى تكمل الطلب|Account deleted, create a new one to order|حساب حذف شد، حساب تازه بسازید|هەژمار سڕایەوە، دانەیەکی نوێ دروستبکە
+الكوبون يحتاج إنترنت، شيله أو انتظر رجوع النت|Coupon needs internet: remove it or wait|کوپن اینترنت می‌خواهد|کۆپۆن ئینتەرنێتی دەوێت
+سجّل عنوانك أول|Register your address first|اول نشانی را ثبت کنید|سەرەتا ناونیشان تۆمار بکە
+سوّي حساب أول حتى تكدر تكتب رأيك|Create an account to write a review|برای نظر دادن حساب بسازید|بۆ نووسینی بۆچوون هەژمار دروستبکە
+اكتب اسمك الأول|Enter your first name|نام خود را بنویسید|ناوی یەکەمت بنووسە
+حدد الجنس: بنت أو رجل|Choose female or male|زن یا مرد را انتخاب کنید|ئافرەت یان پیاو هەڵبژێرە
+ممنوع وضع روابط بالرأي|Links are not allowed|لینک مجاز نیست|لینک ڕێگەپێدراو نییە
+تعذّر الاتصال، حاول لاحقاً|Connection failed, try later|اتصال برقرار نشد|پەیوەندی سەرنەکەوت
+عذراً، ما تم نشر رأيك|Sorry, your review wasn't published|متأسفانه نظر منتشر نشد|ببورە، بۆچوونەکەت بڵاونەکرایەوە
+السبب|Reason|دلیل|هۆکار
+تم استلام رأيك، شكراً لك|Review received, thank you|نظر دریافت شد، ممنون|بۆچوونەکەت گەیشت، سوپاس
+المحاولات كثيرة، جرّب بعد قليل|Too many tries, wait a bit|تلاش زیاد، کمی صبر کنید|هەوڵی زۆر، کەمێک چاوەڕێ بکە
+تعذّر الإرسال، حاول لاحقاً|Sending failed, try later|ارسال نشد، بعداً امتحان کنید|نەنێردرا، دواتر هەوڵ بدە
+تأكيد الحذف|Confirm delete|حذف شود|دڵنیای لە سڕینەوە
+أهلاً بك 🌸 حتى تكدر تستخدم الدعم لازم تسجّل بياناتك أول|Welcome 🌸 Register first to use support|خوش آمدید 🌸 اول ثبت‌نام کنید|بەخێربێیت 🌸 سەرەتا خۆت تۆمار بکە
+أهلاً بك 🌸 شلون نكدر نساعدك|Hello 🌸 How can we help|سلام 🌸 چطور کمک کنیم|سڵاو 🌸 چۆن یارمەتیت بدەین
+معدّلة|edited|ویرایش‌شده|دەستکاریکراو
+ما انرسلت الرسالة، جرّب مرة ثانية|Message not sent, try again|پیام ارسال نشد|نامەکە نەنێردرا
+ما انحذفت الرسالة، جرّب مرة ثانية|Message not deleted, try again|پیام حذف نشد|نامەکە نەسڕایەوە
+الإشعارات محظورة لهذا الموقع في متصفحك|Notifications are blocked in your browser|اعلان‌ها در مرورگر مسدود است|ئاگادارکردنەوەکان داخراون
+إعادة تحميل الصفحة|Reload page|بارگذاری دوباره|دووبارە بارکردنەوە
+رأيك يهمنا. ينشر رأيك مباشرة بعد فحصه تلقائياً (وبعض الآراء تراجعها الإدارة)، ولا يُنشر أي رأي فيه إساءة للدين أو شتم أو إساءة للموقع|Reviews are published after an automatic check (some are reviewed by staff). Insults to religion or the site are not published|نظرها پس از بررسی منتشر می‌شوند. توهین منتشر نمی‌شود|بۆچوونەکان دوای پشکنین بڵاودەکرێنەوە. سووکایەتی بڵاوناکرێتەوە
+أرسلنا رمز تحقق إلى واتسابك. اكتبه هنا ثم اضغط متابعة|Enter the WhatsApp code here, then Continue|کد واتساپ را اینجا وارد و ادامه دهید|کۆدی واتساپ لێرە بنووسە و بەردەوامبە
+التحقق من واتساب متوقف من إعدادات الموقع|WhatsApp verification is turned off|تأیید واتساپ غیرفعال است|پشتڕاستکردنەوەی واتساپ ناچالاکە
+ارسلت رسائل كثيرة، انتظر شوية وجرّب|Too many messages, wait a bit|پیام زیاد، کمی صبر کنید|نامەی زۆر، کەمێک چاوەڕێ بکە
+سجّل بياناتك أول حتى تستخدم الدعم|Register first to use support|برای پشتیبانی اول ثبت‌نام کنید|بۆ پشتگیری سەرەتا خۆت تۆمار بکە
+ما تعدلت الرسالة، التعديل بس خلال 15 دقيقة من الإرسال|Edits are allowed only within 15 minutes|ویرایش فقط تا 15 دقیقه|دەستکاری تەنها تا 15 خولەک
+سوّي حساب أول حتى تكدر تنشر رأيك|Create an account to publish a review|برای انتشار نظر حساب بسازید|بۆ بڵاوکردنەوە هەژمار دروستبکە
+لا يتوافق مع شروط النشر|Does not meet publishing rules|با قوانین انتشار سازگار نیست|لەگەڵ مەرجەکان ناگونجێت
+الخدمة غير جاهزة بعد|Service not ready yet|سرویس هنوز آماده نیست|خزمەتگوزاری هێشتا ئامادە نییە
+تأكد من الاسم والرأي|Check your name and review|نام و نظر را بررسی کنید|ناو و بۆچوون بپشکنە
+اضغط «تفعيل» ثم اختر «سماح» في النافذة التي ستظهر|Tap Enable, then choose Allow|فعال‌سازی را بزنید و اجازه دهید|چالاککردن دابگرە و ڕێگە بدە
+ردّ الدعم عليك، ادخل للموقع وشوف الرسالة|Support replied, open the site to read it|پشتیبانی پاسخ داد، سایت را ببینید|پشتگیری وەڵامی دایەوە، ماڵپەڕ بکەرەوە
+لا توجد عطور حتى الآن|No perfumes yet|هنوز عطری نیست|هێشتا عەتر نییە
+لا توجد نتائج مطابقة|No matching results|نتیجه‌ای نیست|ئەنجام نییە
+اختر الحجم|Choose size|اندازه را انتخاب کنید|قەبارە هەڵبژێرە
+طلب|Order|سفارش|داواکاری
+خلّي الموقع مفتوح، أو افتحه لاحقاً وانت متصل|Keep the site open, or reopen it when online|سایت را باز نگه دارید یا بعداً آنلاین باز کنید|ماڵپەڕ بە کراوەیی بهێڵەرەوە
+الطابع العطري|Scent profile|رایحه|بۆن
+فاكهي|Fruity|میوه‌ای|میوەیی
+سويت|Sweet|شیرین|شیرین
+زهري|Floral|گلی|گوڵی
+الافتتاحية|Top notes|رایحه اولیه|سەرەتا
+التفاح الأحمر|Red apple|سیب قرمز|سێوی سوور
+الكرز|Cherry|گیلاس|گێلاس
+الكشمش الأسود|Blackcurrant|انگور فرنگی سیاه|کشمیشی ڕەش
+القلب|Heart|رایحه میانی|ناوەڕاست
+الورد|Rose|گل رز|گوڵەباخ
+الياسمين|Jasmine|یاس|یاسەمین
+التوت البري|Wild berry|توت وحشی|تووی کێوی
+القاعدة|Base|رایحه پایه|بنچینە
+السكر|Sugar|شکر|شەکر
+الفانيليا|Vanilla|وانیل|ڤانیلا
+المسك|Musk|مشک|میسک
+الخشب|Wood|چوب|دار
+فانيليا|Vanilla|وانیل|ڤانیلا
+حلوى|Candy|آب‌نبات|شیرینی
+الكمثرى|Pear|گلابی|هەرمێ
+الكمثرى السكرية|Sugared pear|گلابی شکری|هەرمێی شەکراوی
+الكمثرى المحلاة|Candied pear|گلابی شیرین‌شده|هەرمێی شیرینکراو
+المارشملو|Marshmallow|مارشمالو|مارشمێلۆ
+أوراق البنفسج|Violet leaves|برگ بنفشه|گەڵای وەنەوشە
+العلكة|Bubble gum|آدامس|بنێشت
+غزل البنات|Cotton candy|پشمک|لۆکە شیرینی
+سكر النبات|Rock candy|نبات|نەبات
+التونكا|Tonka|تونکا|تۆنکا
+خشب الصندل|Sandalwood|چوب صندل|داری سەندەڵ
+الكشمير|Cashmere|کشمیر|کەشمیر
+بودري|Powdery|پودری|پاودەری
+البرغموت|Bergamot|برگاموت|بێرگامۆت
+الفلفل الوردي|Pink pepper|فلفل صورتی|بیبەری پەمەیی
+نكهات سكرية خفيفة|Light sugary notes|نت‌های ملایم شکری|بۆنی شەکری سووک
+زهر البرتقال|Orange blossom|شکوفه پرتقال|گوڵی پرتەقاڵ
+السوسن|Iris|زنبق|سۆسەن
+المسك الأبيض|White musk|مشک سفید|میسکی سپی
+شرقي|Oriental|شرقی|ڕۆژهەڵاتی
+دافئ|Warm|گرم|گەرم
+اللوز|Almond|بادام|بادەم
+القهوة|Coffee|قهوه|قاوە
+الليمون|Lemon|لیمو|لیمۆ
+زهرة مسك الروم|Tuberose|گل مریم|گوڵی مەریەم
+الكاكاو|Cocoa|کاکائو|کاکاو
+العنبر|Amber|عنبر|عەنبەر
+حمضيات|Citrus|مرکبات|مزرەمەنی
+أنيق|Elegant|شیک|ناسک
+الفاوانيا|Peony|گل صدتومانی|گوڵی پیۆنی
+زنبق الوادي|Lily of the valley|موگه|زەمبەقی دۆڵ
+الورد المشمشي|Apricot rose|رز زردآلویی|گوڵەباخی قەیسی
+الورد الجوري|Damask rose|گل محمدی|گوڵەباخی شامی
+الفواكه الناعمة|Soft fruits|میوه‌های ملایم|میوەی نەرم
+جوز هند|Coconut|نارگیل|گوێزی هیندی
+توابلي ناعم|Soft spicy|تند ملایم|بەهاراتی نەرم
+الهيل|Cardamom|هل|هێل
+الزنجبيل|Ginger|زنجبیل|زەنجەفیل
+الفلفل الأسود|Black pepper|فلفل سیاه|بیبەری ڕەش
+جوز الهند|Coconut|نارگیل|گوێزی هیندی
+الغاردينيا|Gardenia|گاردنیا|گاردینیا
+توت|Berry|توت|توو
+مسكي|Musky|مشکی|میسکی
+التوت العليق|Raspberry|تمشک|تووتڕک
+الفراولة|Strawberry|توت فرنگی|فراولە
+التوت الأسود|Blackberry|شاه‌توت|شاتوو
+البنفسج|Violet|بنفشه|وەنەوشە
+الأخشاب الناعمة|Soft woods|چوب‌های ملایم|داری نەرم
+عسلي|Honeyed|عسلی|هەنگوینی
+أبيض|White|سفید|سپی
+زهر البرتقال الأفريقي|African orange blossom|شکوفه پرتقال آفریقایی|گوڵی پرتەقاڵی ئەفریقی
+الياسمين الكبير والجرانديفلوروم|Jasmine grandiflorum|یاس گرندیفلوروم|یاسەمینی گراندیفلۆروم
+العسل الأبيض|White honey|عسل سفید|هەنگوینی سپی
+الباتشولي|Patchouli|پچولی|پاچۆلی
+خشب الأرز|Cedarwood|چوب سدر|داری سیدار
+لافندر|Lavender|لاوندر|لاڤێندەر
+فانيليا دافئة|Warm vanilla|وانیل گرم|ڤانیلای گەرم
+الخزامى|Lavender|اسطوخودوس|لاڤێندەر
+اللافندر|Lavender|لاوندر|لاڤێندەر
+الماندرين|Mandarin|نارنگی|لالەنگی
+اليوسفي|Tangerine|نارنگی|لالەنگی
+فانيليا مدغشقر|Madagascar vanilla|وانیل ماداگاسکار|ڤانیلای مەدەغەشقەر
+زهور بيضاء|White flowers|گل‌های سفید|گوڵی سپی
+فرِش|Fresh|تازه|فرێش
+فاخر|Luxurious|لوکس|نایاب
+البرتقال المر|Bitter orange|نارنج|پرتەقاڵی تاڵ
+الـ|the|نوع|جۆری
+أوراق الموالح|Citrus leaves|برگ مرکبات|گەڵای مزرەمەنی
+صمغ البنزوين|Benzoin resin|صمغ بنزوئین|بنێشتی بەنزۆین
+الجاوي|Benzoin|بنزوئین|بەنزۆین
+أنثوي رقيق|Delicate feminine|زنانه و لطیف|ژنانەی ناسک
+زهر الأجاص|Pear blossom|شکوفه گلابی|گوڵی هەرمێ
+التوت الإيطالي|Italian berries|توت ایتالیایی|تووی ئیتاڵی
+زهرة الجاردينيا البيضاء|White gardenia|گاردنیای سفید|گاردینیای سپی
+السكر البني|Brown sugar|شکر قهوه‌ای|شەکری قاوەیی
+دافئ وأنيق|Warm and elegant|گرم و شیک|گەرم و ناسک
+الورد الوردي|Pink rose|رز صورتی|گوڵەباخی پەمەیی
+لب الخوخ|Peach pulp|مغز هلو|ناوکی قۆخ
+الخوخ المشمشي|Apricot peach|هلوی زردآلویی|قۆخی قەیسی
+المسك الناعم|Soft musk|مشک ملایم|میسکی نەرم
+خشب دافئ|Warm wood|چوب گرم|داری گەرم
+ياسمين سامباك|Sambac jasmine|یاس رازقی|یاسەمینی سەمباک
+شاي الياسمين|Jasmine tea|چای یاس|چای یاسەمین
+فانيليا بوربون|Bourbon vanilla|وانیل بوربون|ڤانیلای بۆربۆن
+الكشميران|Cashmeran|کشمیران|کەشمیران
+سويت أنيق|Elegant sweet|شیرین شیک|شیرینی ناسک
+الليمون اليوسفي|Tangerine|نارنگی|لالەنگی
+زهر البرتقال التونسي|Tunisian orange blossom|شکوفه پرتقال تونسی|گوڵی پرتەقاڵی تونسی
+أمبروفيكس|Ambrofix|امبروفیکس|ئەمبرۆفیکس
+كاكاو|Cocoa|کاکائو|کاکاو
+التوت الأحمر|Red berries|توت قرمز|تووی سوور
+التوابل الناعمة|Soft spices|ادویه ملایم|بەهاراتی نەرم
+الأخشاب الدافئة|Warm woods|چوب‌های گرم|داری گەرم
+لوز|Almond|بادام|بادەم
+شرقي دافئ|Warm oriental|شرقی گرم|ڕۆژهەڵاتیی گەرم
+الخوخ|Peach|هلو|قۆخ
+المشمش|Apricot|زردآلو|قەیسی
+خشب الورد البرازيلي|Brazilian rosewood|چوب رز برزیلی|داری گوڵی بەرازیلی
+الكراوية|Caraway|زیره سیاه|زیرە
+ورد|Rose|رز|گوڵ
+مسك|Musk|مشک|میسک
+فرِش وأنيق|Fresh and elegant|تازه و شیک|فرێش و ناسک
+الورد التركي|Turkish rose|رز ترکی|گوڵەباخی تورکی
+ورد دي ماي|Rose de Mai|رز دومای|گوڵی مانگی ئایار
+الياسمين الهندي|Indian jasmine|یاس هندی|یاسەمینی هیندی
+عنبري|Amber|عنبری|عەنبەری
+خشبي|Woody|چوبی|داری
+قوي ودافئ|Strong and warm|قوی و گرم|بەهێز و گەرم
+أخشاب الكشمير|Cashmere woods|چوب کشمیر|داری کەشمیر
+العنبر الأبيض|White amber|عنبر سفید|عەنبەری سپی
+أنيق وكلاسيكي|Elegant classic|شیک و کلاسیک|ناسک و کلاسیک
+الشمام|Melon|طالبی|کاڵەک
+المانيوليا|Magnolia|ماگنولیا|مەگنۆلیا
+مسك الروم|Tuberose|گل مریم|گوڵی مەریەم
+الفريزيا|Freesia|فریزیا|فریزیا
+الأوركيد|Orchid|ارکیده|ئۆرکید
+حمضي دافئ|Warm citrus|مرکبات گرم|مزرەمەنیی گەرم
+البرتقال الدموي|Blood orange|پرتقال خونی|پرتەقاڵی خوێنی
+العسل|Honey|عسل|هەنگوین
+الشمع العسلي|Beeswax|موم عسل|مۆمی هەنگ
+الكراميل|Caramel|کارامل|کارامێل
+العرقسوس|Liquorice|شیرین‌بیان|بەلەک
+زاهي وأنيق|Vibrant and elegant|شاداب و شیک|زیندوو و ناسک
+خشبي دافئ|Warm woody|چوبی گرم|داریی گەرم
+توت العليق|Raspberry|تمشک|تووتڕک
+أوراق الكشمش الأسود|Blackcurrant leaves|برگ انگور فرنگی سیاه|گەڵای کشمیشی ڕەش
+خشب الأرز من فرجينيا|Virginia cedar|سدر ویرجینیا|سیداری ڤێرجینیا
+روز|Rose|رز|گوڵ
+الجريب فروت|Grapefruit|گریپ‌فروت|گرێپفروت
+الهليوتروب|Heliotrope|هلیوتروپ|هیلیۆترۆپ
+الأناناس|Pineapple|آناناس|ئەنەناس
+خشب العنبر|Amberwood|چوب عنبر|داری عەنبەر
+زهرى|Floral|گلی|گوڵی
+أنيق ومنعش|Elegant and refreshing|شیک و خنک|ناسک و فێنک
+السفرجل|Quince|به|بەهێ
+الياقوتية|Hyacinth|سنبل|سونبول
+قهوة|Coffee|قهوه|قاوە
+شرقي دافئ ومغري|Warm seductive oriental|شرقی گرم و فریبنده|ڕۆژهەڵاتیی گەرم و سەرنجڕاکێش
+اللوز المر|Bitter almond|بادام تلخ|بادەمی تاڵ
+خشب الكشمير|Cashmere wood|چوب کشمیر|داری کەشمیر
+زهري دافئ وأنيق|Warm elegant floral|گلی گرم و شیک|گوڵیی گەرم و ناسک
+البراالين|Praline|پرالین|پرالین`;
+  var A=/^([^\u0621-\u064A]*)([\u0621-\u064A](?:[\s\S]*[\u0621-\u0652])?)([^\u0621-\u064A]*)$/, D={}, col={en:1,fa:2,ckb:3}[lang];
+  TXT.trim().split('\n').forEach(function(l){ var p=l.split('|'); D[p[0]]=p[col]; });
+  function tr(s){ var m=s.match(A); if(!m) return; var k=m[2].replace(/\s+/g,' '); if(!D[k]) (window.DIRAZ_DEFAULT_PERFUMES||[]).forEach(function(q){ if(q.name&&q.nameEn) D[q.name.trim()]=q.nameEn; }); var v=D[k], ok=!!v, no=0;
+    if(v) v=m[1]+v+m[3];
+    else v=s.split(/(\\n|\n|\u200b|[:،,()]|\s+(?=(?:الافتتاحية|القلب|القاعدة):))/).map(function(g){ var q=g.match(A); if(!q) return g; var t=D[q[2].replace(/\s+/g,' ')]; if(!t){ no=1; return g; } ok=1; return q[1]+t+q[3]; }).join('');
+    if(!ok||no) return;
+    return lang==='en'?v.replace(/؟/g,'?').replace(/،/g,','):v; }
+  function scan(x){
+    var p=x.parentNode, v;
+    if(x.nodeType===3){
+      if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return;
+      if(p.nodeName==='OPTION'&&!p.hasAttribute('value')) p.setAttribute('value',p.textContent);
+      if(p.closest('.notranslate')||!(v=tr(x.nodeValue))) return;
+      var f=p.nodeName==='OPTION'?p:document.createElement('font');
+      f.classList.add('notranslate'); f.setAttribute('translate','no');
+      if(f===p) x.nodeValue=v; else { f.textContent=v; p.replaceChild(f,x); }
+      return;
+    }
+    if(x.nodeType!==1||/^(SCRIPT|STYLE)$/.test(x.nodeName)||x.closest('.dz-lang')) return;
+    ['placeholder','aria-label'].forEach(function(k){ var a=x.getAttribute(k), t=a&&tr(a); if(t&&t!==a) x.setAttribute(k,t); });
+    Array.prototype.slice.call(x.childNodes).forEach(scan);
+  }
+  scan(document.body);
+  new MutationObserver(function(ms){ ms.forEach(function(m){
+    if(m.type==='characterData') scan(m.target); else Array.prototype.forEach.call(m.addedNodes,scan);
+  }); }).observe(document.body,{childList:true,subtree:true,characterData:true});
+  if(lang==='en'){ var back=document.querySelector('header .back-btn'); if(back) back.firstChild.textContent='←'; }
+  var box=document.createElement('div'); box.id='dzGT'; box.style.display='none'; document.body.appendChild(box);
+  window.dzGTInit=function(){ new google.translate.TranslateElement({pageLanguage:'ar',includedLanguages:'en,fa,ckb',autoDisplay:false},'dzGT'); };
+  var s=document.createElement('script');
+  s.src='https://translate.google.com/translate_a/element.js?cb=dzGTInit';
+  s.onerror=function(){ root.dir='rtl'; };
+  document.body.appendChild(s);
+  var n=0, t=setInterval(function(){
+    var c=document.querySelector('.goog-te-combo');
+    if(c&&c.options.length>1){ clearInterval(t); c.value=lang; c.dispatchEvent(new Event('change')); }
+    else if(++n>150) clearInterval(t);
+  },200);
+})();
+</script>
+
 
 <main>
   <div class="rv-bar" id="rvBar"><button type="button" class="rv-dots" onclick="dzReviewsAll()" aria-label="آراء الزبائن"><i>&#8226;&#8226;&#8226;</i><span>آراء الزبائن</span></button></div>
@@ -3011,70 +3486,6 @@ else if(me().phone&&!get(TK)) go_prompt();
 function go_prompt(){ if(shop) setPass(); else modal('ضيف كلمة سر لحسابك','<p>حتى تحمي حسابك</p>','إضافة',async()=>go('set')); }
 })();
 </script>
-<script>
-/* زر اللغات: العربية هي الأصل، والباقي ترجمة Google */
-(function(){
-  var L={ar:'العربية',en:'English',fa:'فارسی',ckb:'کوردی'}, lang='ar';
-  try{ lang=localStorage.getItem('dz_lang')||'ar'; }catch(e){}
-  if(!L[lang]) lang='ar';
-  var h=location.hostname, val=lang==='ar'?'':'/ar/'+lang;
-  ['',';domain='+h,';domain=.'+h.split('.').slice(-2).join('.')].forEach(function(d){
-    document.cookie='googtrans='+val+';path=/'+d+(val?'':';max-age=0');
-  });
-  var root=document.documentElement;
-  root.dir=lang==='en'?'ltr':'rtl';
 
-  var st=document.createElement('style');
-  st.textContent=
-   '.dz-lang{position:relative;flex:none}'+
-   '.dz-lang>button{width:42px;height:42px;display:grid;place-items:center;padding:0;border:1.5px solid rgba(255,255,255,.7);background:rgba(255,255,255,.25);border-radius:14px;color:#fff;cursor:pointer}'+
-   '.dz-lang .box{display:none;position:absolute;top:calc(100% + 8px);inset-inline-start:0;min-width:150px;padding:6px;background:#fff;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.2);z-index:200}'+
-   '.dz-lang.open .box{display:block}'+
-   '.dz-lang .box button{display:block;width:100%;border:0;background:none;padding:9px 12px;border-radius:10px;font:700 .95rem Cairo,sans-serif;color:#333;text-align:start;cursor:pointer}'+
-   '.dz-lang .box button[aria-current="true"]{background:#fde4ee;color:#a3124b}'+
-   '.dz-lang small{display:block;text-align:center;color:#777;font-size:.65rem}'+
-   '.dz-lang.float{position:fixed;top:12px;left:12px;z-index:200}.dz-lang.float>button{background:#f496b9}.dz-lang.float .box{left:0;right:auto}'+
-   '@media(max-width:700px){.dz-lang>button{width:34px;height:34px;border-radius:11px}}'+
-   '@media(max-width:700px){header{padding-inline:6px!important}header .header-start,header .header-actions{gap:4px!important}header .header-actions button:not(.cart-icon-btn){padding-inline:7px!important}}'+
-   'body{top:0!important}iframe.skiptranslate,.goog-te-banner-frame,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}'+
-   '.goog-text-highlight{background:none!important;box-shadow:none!important}'+
-   'html[dir=ltr] .hdr-menu{left:0;right:auto}';
-  document.head.appendChild(st);
-
-  var w=document.createElement('div');
-  w.className='dz-lang notranslate'; w.setAttribute('translate','no');
-  w.innerHTML='<button type="button" aria-label="اللغة / Language" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg></button><div class="box">'+
-    Object.keys(L).map(function(k){return '<button type="button" data-l="'+k+'" aria-current="'+(k===lang)+'">'+L[k]+'</button>';}).join('')+
-    '<small>Google Translate</small></div>';
-  var logo=document.querySelector('header .logo');
-  if(logo) logo.insertAdjacentElement('afterend',w);
-  else { w.classList.add('float'); document.body.appendChild(w); }
-
-  function open(v){ w.classList.toggle('open',v); w.firstChild.setAttribute('aria-expanded',v); }
-  w.addEventListener('click',function(e){
-    var b=e.target.closest('button'); if(!b) return;
-    var k=b.getAttribute('data-l');
-    if(!k) return open(!w.classList.contains('open'));
-    try{ localStorage.setItem('dz_lang',k); }catch(err){}
-    location.reload();
-  });
-  document.addEventListener('click',function(e){ if(!w.contains(e.target)) open(false); });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape') open(false); });
-
-  if(lang==='ar') return;
-  if(lang==='en'){ var back=document.querySelector('header .back-btn'); if(back) back.firstChild.textContent='←'; }
-  var box=document.createElement('div'); box.id='dzGT'; box.style.display='none'; document.body.appendChild(box);
-  window.dzGTInit=function(){ new google.translate.TranslateElement({pageLanguage:'ar',includedLanguages:'en,fa,ckb',autoDisplay:false},'dzGT'); };
-  var s=document.createElement('script');
-  s.src='https://translate.google.com/translate_a/element.js?cb=dzGTInit';
-  s.onerror=function(){ root.dir='rtl'; };
-  document.body.appendChild(s);
-  var n=0, t=setInterval(function(){
-    var c=document.querySelector('.goog-te-combo');
-    if(c&&c.options.length>1){ clearInterval(t); c.value=lang; c.dispatchEvent(new Event('change')); }
-    else if(++n>50) clearInterval(t);
-  },200);
-})();
-</script>
 </body>
 </html>
